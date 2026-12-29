@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+1eyEea4Kp47A4RhFGWdc4KFv3Io+jyFTmIuYQHM/LA=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.firebasedatabase.app https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mIt3CvV6pjebMdbjo87rW+2wbeE1DK738SeEKtea8xg=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.firebasedatabase.app https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>On Mute: guess the music video</title>
 <meta name="description" content="A music video plays with no sound. Name the song before the clock runs out.">
@@ -185,6 +185,9 @@ input::placeholder { color: var(--soft); opacity: 1; }
 #banner :focus-visible { outline-color: var(--ground); }
 .has-banner #view-home { padding-bottom: calc(clamp(1.25rem, 5vw, 4rem) + 52px); } .has-banner .sheet { padding-bottom: 7rem; }
 .credit .foot { margin: 1rem 0 0; display: flex; gap: 1.5rem; } .foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-underline-offset: 3px; }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); margin-top: .7rem; }
+.packs span { height: 64px; align-content: center; font-size: 1.15rem; line-height: 1.2; }
+.packs small { font-size: .8rem; font-weight: 400; color: var(--soft); } .packs input:checked + span small { color: #3f665b; }
 </style>
 </head>
 <body>
@@ -336,6 +339,10 @@ input::placeholder { color: var(--soft); opacity: 1; }
 <template id="setup-template">
   <fieldset><legend>Rounds</legend><div class="choices" data-rounds></div></fieldset>
   <fieldset><legend>Seconds per video</legend><div class="choices" data-time></div></fieldset>
+  <fieldset><legend>Packs</legend>
+    <p class="hint">Pick as many decades as you like, or none for all of them.</p>
+    <div class="choices packs" data-packs></div>
+  </fieldset>
   <fieldset><legend>Artists</legend>
     <p class="hint" data-count aria-live="polite"></p>
     <div class="chips" data-chosen></div>
@@ -365,7 +372,7 @@ const __d = [
 ["_rxgp7TJhUE","Perfume",["Britney Spears"],2013,21],
 ["_ST6ZRbhGiA","You Don\u0027t Know My Name",["Alicia Keys"],2003,11],
 ["_sV0S8qWSy0","The Way",["Ariana Grande","Mac Miller"],2013,20],
-["_Wxnh7hXdW4","June Afternoon",["Roxette"],0,11],
+["_Wxnh7hXdW4","June Afternoon",["Roxette"],1996,11],
 ["_YC3sTbAPcU","China Girl",["David Bowie"],1983,15],
 ["_yJBd99tLdU","Face It Alone",["Queen"],2022,13],
 ["_Z5-P9v3F8w","Never Say Never",["Justin Bieber"],2011,14],
@@ -455,7 +462,7 @@ const __d = [
 ["2J9xYVcP4MA","Esa diva",["Melody"],2024,17],
 ["2lqdErI9uss","Moneytalks",["AC/DC"],1990,11],
 ["2-MBfn8XjIU","Like I\u0027m Gonna Lose You",["Meghan Trainor","John Legend"],2015,13],
-["2nEzfa43VF8","Never Be the Same Again",["Melanie C"],1999,12],
+["2nEzfa43VF8","Never Be the Same Again",["Melanie C"],2000,12],
 ["2nXGPZaTKik","Do You Really Want to Hurt Me",["Culture Club"],1982,15],
 ["2RRY3OVqtwc","Slumber Party",["Britney Spears","Tinashe"],2016,14],
 ["2S24-y0Ij3Y","Kill This Love",["Blackpink"],2019,19],
@@ -723,7 +730,7 @@ const __d = [
 ["a_426RiwST8","Lonely Boy",["The Black Keys"],2011,12],
 ["a_YR4dKArgo","Naturally",["Selena Gomez \u0026 the Scene"],2010,19],
 ["A1OqtIqzScI","Holiday",["Green Day"],2005,18],
-["a2tDsBZ5H-w","All for Love",["E.M.D."],0,16],
+["a2tDsBZ5H-w","All for Love",["E.M.D."],2008,16],
 ["a4eav7dFvc8","Out of Space",["The Prodigy"],1992,14],
 ["a5irTX82olg","Rabiosa",["Shakira","Pitbull"],2011,12],
 ["a5uQMwRMHcs","Instant Crush",["Daft Punk","Julian Casablancas"],2013,14],
@@ -742,7 +749,7 @@ const __d = [
 ["AByfaYcOm4A","Heart Attack",["Demi Lovato"],2013,17],
 ["aC6uZBY0wvQ","Venus",["Lady Gaga"],2013,20],
 ["aCyGvGEtOwc","Misery Business",["Paramore"],2007,18],
-["aDdOnl0bHO4","One of Us",["Joan Osborne"],0,17],
+["aDdOnl0bHO4","One of Us",["Joan Osborne"],1995,17],
 ["adLGHcj_fmA","Leave the Door Open",["Silk Sonic"],2021,13],
 ["ADmCFmYLns4","Never Gonna Leave This Bed",["Maroon 5"],2011,14],
 ["Ae829mFAGGE","Gimme All Your Lovin\u0027",["ZZ Top"],1983,13],
@@ -819,7 +826,7 @@ const __d = [
 ["bdT8ixdxPX4","All Around the World",["Oasis"],1998,11],
 ["bek1y2uiQGA","I Could Be the One",["Avicii","Nicky Romero"],2012,16],
 ["bESGLojNYSo","Poker Face",["Lady Gaga"],2008,44],
-["BEVlK0dQ0Gc","You",["Robin Stjernberg"],0,16],
+["BEVlK0dQ0Gc","You",["Robin Stjernberg"],2013,16],
 ["bFDzhKdrN9M","Shout Out to My Ex",["Little Mix"],2016,12],
 ["bFm-hw2rUeA","My Sister\u0027s Crown",["Vesna"],2023,18],
 ["BFwOs-jy53A","Freedom",["Wham!"],1984,11],
@@ -867,7 +874,7 @@ const __d = [
 ["bwmSjveL3Lc","Boombayah",["Blackpink"],2016,21],
 ["bWXazVhlyxQ","Killing in the Name",["Rage Against the Machine"],1992,24],
 ["bX_y759_F_U","Technicolour",["Montaigne"],2021,16],
-["bx3s99FNXzI","Can\u0027t Fight the Moonlight",["LeAnn Rimes"],1999,12],
+["bx3s99FNXzI","Can\u0027t Fight the Moonlight",["LeAnn Rimes"],2000,12],
 ["Bx51eegLTY8","Take My Breath Away",["Berlin"],1986,20],
 ["BxuY9FET9Y4","One Call Away",["Charlie Puth"],2015,15],
 ["BzE1mX4Px0I","Who Says",["Selena Gomez \u0026 the Scene"],2011,13],
@@ -1017,7 +1024,7 @@ const __d = [
 ["duqBorqR2sM","Last Dance",["Stefania"],2021,14],
 ["DUT5rEU6pqM","Hips Don\u0027t Lie",["Shakira","Wyclef Jean"],2006,26],
 ["dvfZ95ueOcQ","Amor Prohibido",["Selena"],1994,17],
-["dVNdTXEJv1A","Pure Shores",["All Saints"],1999,11],
+["dVNdTXEJv1A","Pure Shores",["All Saints"],2000,11],
 ["dVTEZixU0BQ","Amnesia",["Roxen"],2021,14],
 ["dX3k_QDnzHE","Midnight City",["M83"],2011,14],
 ["DXKHCgNFk1I","Good for You",["Selena Gomez"],2015,16],
@@ -1088,7 +1095,7 @@ const __d = [
 ["EPHUZenprKc","Secret",["Madonna"],1994,24],
 ["EPhWR4d3FJQ","Born in the U.S.A.",["Bruce Springsteen"],1984,17],
 ["EPo5wWmKEaI","Give Me Everything",["Pitbull","Ne-Yo","Afrojack","Nayer"],2011,18],
-["EPOIS5taqA8","Bette Davis Eyes",["Kim Carnes"],1974,19],
+["EPOIS5taqA8","Bette Davis Eyes",["Kim Carnes"],1981,19],
 ["eppa0RXRU-I","Barbie Tingz",["Nicki Minaj"],2018,11],
 ["ePpPVE-GGJw","TT",["Twice"],2016,13],
 ["eQGU-vdXoVE","2 Hearts",["Kylie Minogue"],2007,23],
@@ -1153,7 +1160,7 @@ const __d = [
 ["Fp_P_e1cPOE","Shameless",["Camila Cabello"],2019,11],
 ["fPgf2meEX1w","My Boo",["Usher","Alicia Keys"],2004,11],
 ["FQ3slUz7Jo8","Like I Love You",["Justin Timberlake"],2002,14],
-["FqIACCH20JU","Ordinary World",["Duran Duran"],0,16],
+["FqIACCH20JU","Ordinary World",["Duran Duran"],1993,16],
 ["FrFvNphZ5BQ","Rock \u0027N Roll Train",["AC/DC"],2008,13],
 ["FrG4TEcSuRg","Daddy",["Psy","CL"],2015,13],
 ["fRh_vgS2dFE","Sorry",["Justin Bieber"],2015,24],
@@ -1249,7 +1256,7 @@ const __d = [
 ["H1Yt0xJKDY8","Obsessed",["Mariah Carey"],2009,17],
 ["H202k7KfZL0","On My Mind",["Ellie Goulding"],2015,14],
 ["h3EJICKwITw","All Girls Are the Same",["Juice Wrld"],2018,12],
-["h3gEkwhdXUE","Love Is All Around",["Wet Wet Wet"],1967,16],
+["h3gEkwhdXUE","Love Is All Around",["Wet Wet Wet"],1994,16],
 ["h3Yrhv33Zb8","Love in an Elevator",["Aerosmith"],1989,13],
 ["H4AKlywtLt4","Get Back (ASAP)",["Alexandra Stan"],2011,13],
 ["H4BB9eGUEaE","Fool Again",["Westlife"],2000,13],
@@ -1277,7 +1284,7 @@ const __d = [
 ["hHUbLv4ThOo","Timber",["Pitbull"],2013,21],
 ["HL1UzIK-flA","Work",["Rihanna","Drake"],2016,22],
 ["hl5t3TyP8aY","\u002703 Bonnie \u0026 Clyde",["Jay-Z","Beyoncé"],2002,15],
-["Hl6hkgVlscA","Popular",["Eric Saade"],0,24],
+["Hl6hkgVlscA","Popular",["Eric Saade"],2011,24],
 ["hLQl3WQQoQ0","Someone Like You",["Adele"],2011,33],
 ["hlVBg7_08n0","Same Love",["Macklemore \u0026 Ryan Lewis","Mary Lambert"],2012,14],
 ["hM5UJvnbbuY","Another Way to Die",["Alicia Keys","Jack White"],2008,11],
@@ -1326,7 +1333,7 @@ const __d = [
 ["IgLcQmlN2Xg","I\u0027m Into You",["Jennifer Lopez","Lil Wayne"],2011,15],
 ["igNVdlXhKcI","Marvin Gaye",["Charlie Puth","Meghan Trainor"],2015,12],
 ["i-gyZ35074k","Stay the Night",["Zedd"],2013,12],
-["ihC2gTyTr4w","Dance You Off",["Benjamin Ingrosso"],0,16],
+["ihC2gTyTr4w","Dance You Off",["Benjamin Ingrosso"],2018,16],
 ["-IHcp8Pl_X4","I\u0027m Lovin\u0027 It",["Justin Timberlake"],2003,13],
 ["IhlRyxWU21s","The Angel and the Gambler",["Iron Maiden"],1998,13],
 ["IHNzOHi8sJs","Ddu-Du Ddu-Du",["Blackpink"],2018,22],
@@ -1369,7 +1376,7 @@ const __d = [
 ["iywaBOMvYLI","Toxicity",["System of a Down"],2002,26],
 ["IyYnnUcgeMc","Bootylicious",["Destiny\u0027s Child"],2001,16],
 ["iYYRH4apXDo","Space Oddity",["David Bowie"],1969,30],
-["iZsZGUBTGpE","Bringin\u0027 On the Heartbreak",["Mariah Carey"],1981,12],
+["iZsZGUBTGpE","Bringin\u0027 On the Heartbreak",["Mariah Carey"],2003,12],
 ["J_ub7Etch2U","Too Good at Goodbyes",["Sam Smith"],2017,14],
 ["J3UjJ4wKLkg","Take a Bow",["Rihanna"],2008,24],
 ["j4-Gt6dUVj0","Love Me Again",["John Newman"],2013,19],
@@ -1516,7 +1523,7 @@ const __d = [
 ["kt0g4dWxEBo","FourFiveSeconds",["Rihanna","Kanye West","Paul McCartney"],2015,19],
 ["kTHNpusq654","Hot n Cold",["Katy Perry"],2008,34],
 ["kTJczUoc26U","Stay",["The Kid Laroi","Justin Bieber"],2021,22],
-["kTqwy6ay1HQ","Hasta Siempre",["Nathalie Cardone"],1965,37],
+["kTqwy6ay1HQ","Hasta Siempre",["Nathalie Cardone"],1997,37],
 ["ktvTqknDobU","Radioactive",["Imagine Dragons"],2012,24],
 ["KUmrNavXsd0","Nobody Wants to Be Lonely",["Ricky Martin","Christina Aguilera"],2001,13],
 ["KUmZp8pR1uc","Rehab",["Amy Winehouse"],2006,28],
@@ -1573,7 +1580,7 @@ const __d = [
 ["lm4LuX9oK5w","Artpop",["Lady Gaga"],2013,15],
 ["lmAi_qJoPbU","Don\u0027t Forget to Remember Me",["Carrie Underwood"],2006,11],
 ["LnET4RKXx5k","Hello",["Martin Solveig","Dragonette"],2010,12],
-["Lo2qQmj0_h4","You Shook Me All Night Long",["AC/DC"],0,17],
+["Lo2qQmj0_h4","You Shook Me All Night Long",["AC/DC"],1980,17],
 ["LOcKckBLouM","Losing Grip",["Avril Lavigne"],2003,24],
 ["LoheCz4t2xc","Hypnotize",["System of a Down"],2005,15],
 ["LOZuxwVk7TU","Toxic",["Britney Spears"],2004,33],
@@ -1695,7 +1702,7 @@ const __d = [
 ["NGFSNE18Ywc","Nobody\u0027s Home",["Avril Lavigne"],2004,26],
 ["NGLxoKOvzu4","Swalla",["Jason Derulo","Nicki Minaj"],2017,11],
 ["ngORmvyvAaI","I Know What You Did Last Summer",["Shawn Mendes","Camila Cabello"],2015,11],
-["NGrLb6W5YOM","All by Myself",["Céline Dion"],1975,20],
+["NGrLb6W5YOM","All by Myself",["Céline Dion"],1996,20],
 ["nH0vjLwMyc4","Can\u0027t Stand Losing You",["The Police"],1978,13],
 ["NHozn0YXAeE","MMMBop",["Hanson"],1997,17],
 ["NHydngA5C4E","The Power of Good-Bye",["Madonna"],1998,21],
@@ -1712,7 +1719,7 @@ const __d = [
 ["NJWIbIe0N90","Who Knew",["Pink"],2006,13],
 ["nKDppUjuvdM","Not Today",["BTS"],2017,12],
 ["NKMtZm2YuBE","I\u0027ll Be Missing You",["Faith Evans","112"],1997,13],
-["nkqVm5aiC28","All of the Stars",["Ed Sheeran"],0,12],
+["nkqVm5aiC28","All of the Stars",["Ed Sheeran"],2014,12],
 ["nlcIKh6sBtc","Royals",["Lorde"],2013,22],
 ["NlmezywdxPI","Survival",["Eminem"],2013,14],
 ["nlR0MkrRklg","Santa Tell Me",["Ariana Grande"],2014,19],
@@ -1774,12 +1781,12 @@ const __d = [
 ["Ob7vObnFUJc","Love On Top",["Beyoncé"],2011,19],
 ["-oCCnxBos10","Hold My Hand",["Michael Jackson","Akon"],2010,26],
 ["Od6hY_50Dh0","I\u0027m Going Slightly Mad",["Queen"],1991,29],
-["ODIvONHPqpk","Free as a Bird",["The Beatles"],1977,26],
+["ODIvONHPqpk","Free as a Bird",["The Beatles"],1995,26],
 ["oe1wtkkt9-E","#Beautiful",["Mariah Carey","Miguel"],2013,12],
 ["Oe4Ic7fHWf8","Te Amo",["Rihanna"],2010,24],
 ["oEauWw9ZGrA","Pon de Replay",["Rihanna"],2005,28],
 ["Oextk-If8HQ","Somewhere Only We Know",["Keane"],2004,19],
-["ofA3URC1wyk","All for Love",["Bryan Adams"],0,16],
+["ofA3URC1wyk","All for Love",["Bryan Adams"],1993,16],
 ["OFtNChII78k","Life for Rent",["Dido"],2003,14],
 ["oG08ukJPtR8","Love Never Felt So Good",["Michael Jackson"],2014,24],
 ["ogHDTOUhmxQ","Explode",["Nelly Furtado"],2004,13],
@@ -1958,7 +1965,7 @@ const __d = [
 ["QnxpHIl5Ynw","High by the Beach",["Lana Del Rey"],2015,15],
 ["qOgFHMEJMeY","Monarchy of Roses",["Red Hot Chili Peppers"],2011,13],
 ["QOowQeKyNkQ","Don\u0027t Wake Me Up",["Chris Brown"],2012,11],
-["QOZDKlpybZE","Army Dreamers",["Kate Bush"],0,11],
+["QOZDKlpybZE","Army Dreamers",["Kate Bush"],1980,11],
 ["Qp6Qn8IwPf8","Original Prankster",["The Offspring"],2000,12],
 ["QpbHdIrtpNo","Moi… Lolita",["Alizée"],2000,20],
 ["qpgTC9MDx1o","Animals",["Maroon 5"],2014,16],
@@ -2096,7 +2103,7 @@ const __d = [
 ["SeIJmciN8mo","Starships",["Nicki Minaj"],2012,21],
 ["sENM2wA_FTg","It\u0027s Time",["Imagine Dragons"],2012,12],
 ["sFvENQBc-F8","Smooth Criminal",["Michael Jackson"],1987,38],
-["SGK00Q7xx-s","Blind",["Korn"],0,11],
+["SGK00Q7xx-s","Blind",["Korn"],1994,11],
 ["SgM3r8xKfGE","Club Can\u0027t Handle Me",["Flo Rida","David Guetta"],2010,17],
 ["ShlW5plD_40","Dear Future Husband",["Meghan Trainor"],2015,13],
 ["sjSG6z_13-Q","Can\u0027t Be Tamed",["Miley Cyrus"],2010,20],
@@ -2371,7 +2378,7 @@ const __d = [
 ["WAXnqjUfal4","Beetlebum",["Blur"],1997,12],
 ["WbJNkH-pDd8","Don\u0027t Lie",["Black Eyed Peas"],2005,12],
 ["WcIcVapfqXw","Calm Down",["Rema","Selena Gomez"],2022,13],
-["wCQfkEkePx8","Lemon Tree",["Fools Garden"],0,18],
+["wCQfkEkePx8","Lemon Tree",["Fools Garden"],1995,18],
 ["WD33ii01kXI","London Bridge",["Fergie"],2006,16],
 ["WDaNJW_jEBo","I Know What You Want",["Busta Rhymes","Mariah Carey","Flipmode Squad"],2003,16],
 ["wdGZBRAwW74","Thinking of You",["Katy Perry"],2009,20],
@@ -2449,7 +2456,7 @@ const __d = [
 ["Xbw_BxDwdjk","Guilty Conscience",["Eminem","Dr. Dre"],1999,17],
 ["XBYhQnjyrWo","Sweet Sacrifice",["Evanescence"],2007,14],
 ["XcATvu5f9vE","Addicted to Love",["Robert Palmer"],1986,13],
-["xCorJG9mubk","Joyride",["Roxette"],0,16],
+["xCorJG9mubk","Joyride",["Roxette"],1991,16],
 ["XCQK6LmhYqc","Let You Love Me",["Rita Ora"],2018,11],
 ["Xcwd_Nz6Zog","Hard",["Rihanna","Jeezy"],2010,21],
 ["xcWOviMI6Lk","Millennium",["Robbie Williams"],1998,14],
@@ -2555,7 +2562,7 @@ const __d = [
 ["yuFI5KSPAt4","Snow (Hey Oh)",["Red Hot Chili Peppers"],2006,17],
 ["yuTMWgOduFM","Common People",["Pulp"],1995,12],
 ["YUtvUFsPA6Y","Love Profusion",["Madonna"],2003,21],
-["YV4oYkIeGJc","Land of Confusion",["Disturbed"],1986,17],
+["YV4oYkIeGJc","Land of Confusion",["Disturbed"],2006,17],
 ["YV78vobCyIo","Voodoo People",["The Prodigy"],1994,13],
 ["YVkUvmDQ3HY","Without Me",["Eminem"],2002,23],
 ["yVtkvuKpKf8","I treni di Tozeur",["Franco Battiato","Alice"],1984,11],
@@ -2649,7 +2656,10 @@ M.logic = (() => {
 // Pure game rules: no DOM, no network. Tested by tests/run.mjs.
 const ROUND_OPTIONS = [3, 5, 10, 15, 20];
 const TIME_OPTIONS = [10, 15, 20, 30, 45, 60];
-const DEFAULT_CONFIG = { rounds: 5, time: 20, artists: [] };
+// Song packs, by the first year of each decade.
+const PACKS = [1960, 1970, 1980, 1990, 2000, 2010, 2020];
+const packName = d => d < 2000 ? `${d - 1900}s` : `${d}s`;
+const DEFAULT_CONFIG = { rounds: 5, time: 20, packs: [], artists: [] };
 const DAILY = { rounds: 5, time: 15, artists: [] };
 const MAX_POINTS = 1000;
 const MIN_POINTS = 100;
@@ -2785,7 +2795,9 @@ function shuffle(list, random = Math.random) {
   return out;
 }
 
-function poolFor(videos, artists) {
+// No packs means every decade, no artists means anyone. With both, a video has to fit both.
+function poolFor(videos, artists, packs = []) {
+  if (packs.length) videos = videos.filter(v => packs.includes(Math.floor(v.year / 10) * 10));
   if (!artists.length) return videos;
   const want = new Set(artists);
   return videos.filter(v => v.artists.some(a => want.has(a)));
@@ -2796,6 +2808,7 @@ function cleanConfig(c) {
   return {
     rounds: pick(c?.rounds, ROUND_OPTIONS, DEFAULT_CONFIG.rounds),
     time: pick(c?.time, TIME_OPTIONS, DEFAULT_CONFIG.time),
+    packs: Array.isArray(c?.packs) ? PACKS.filter(p => c.packs.includes(p)) : [],
     artists: Array.isArray(c?.artists) ? c.artists.filter(a => typeof a === 'string') : [],
   };
 }
@@ -2826,7 +2839,7 @@ function dailyQueue(videos, day) {
 }
 
 function randomQueue(videos, config) {
-  return shuffle(poolFor(videos, config.artists)).map(video => ({ video, frac: Math.random() }));
+  return shuffle(poolFor(videos, config.artists, config.packs)).map(video => ({ video, frac: Math.random() }));
 }
 
 function suggest(videos, text, limit = 6) {
@@ -2850,7 +2863,7 @@ function suggest(videos, text, limit = 6) {
   return scored.slice(0, limit).map(s => s[1]);
 }
 
-return { ROUND_OPTIONS, TIME_OPTIONS, DEFAULT_CONFIG, DAILY, MAX_POINTS, norm, pointsFor, isCorrect, titleSet, seeded, shuffle, poolFor, cleanConfig, segmentStart, dayNumber, dailyQueue, randomQueue, suggest };
+return { ROUND_OPTIONS, TIME_OPTIONS, PACKS, packName, DEFAULT_CONFIG, DAILY, MAX_POINTS, norm, pointsFor, isCorrect, titleSet, seeded, shuffle, poolFor, cleanConfig, segmentStart, dayNumber, dailyQueue, randomQueue, suggest };
 })();
 M.look = (() => {
 // Profile pictures are an emoji on a colour, stored as two small numbers.
@@ -3090,7 +3103,7 @@ function fromHost(m, videos, knownArtists) {
       return { type: 'players', players: m.players.filter(p => id(p?.id)).map(p => ({ id: p.id, name: cleanName(p.name) || 'Guest', ...cleanLook(p), score: Math.round(num(p.score, 0, MAX_ROUNDS * MAX_POINTS)) })) };
     case 'prepare':
       if (!int(m.token, 0, 1e9) || !int(m.rounds, 1, MAX_ROUNDS) || !int(m.round, 0, m.rounds - 1) || !TIME_OPTIONS.includes(m.time) || !videos.has(m.video)) return null;
-      return { type: 'prepare', token: m.token, round: m.round, rounds: m.rounds, time: m.time, video: m.video, frac: num(m.frac, 0, 1), artists: artists(m.artists, knownArtists) };
+      return { type: 'prepare', token: m.token, round: m.round, rounds: m.rounds, time: m.time, video: m.video, frac: num(m.frac, 0, 1), artists: artists(m.artists, knownArtists), packs: cleanConfig(m).packs };
     case 'go': return int(m.token, 0, 1e9) ? { type: 'go', token: m.token } : null;
     case 'result': return id(m.id) ? { type: 'result', id: m.id, ...result(m) } : null;
     case 'reveal': {
@@ -3168,7 +3181,7 @@ class Host {
     this.send(null, { type: 'players', players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, ...p.look, score: p.score })) });
   }
 
-  start({ queue, rounds, time, auto = false, firstRound = 0, artists = [] }) {
+  start({ queue, rounds, time, auto = false, firstRound = 0, artists = [], packs = [] }) {
     this.stop();
     this.rounds = Math.min(rounds, queue.length);
     this.lineup = queue.slice(0, this.rounds);
@@ -3176,6 +3189,7 @@ class Host {
     this.time = time;
     this.auto = auto;
     this.artists = [...artists];
+    this.packs = [...packs];
     this.round = firstRound - 1;
     for (const p of this.players.values()) p.score = 0;
     this.sendPlayers();
@@ -3197,7 +3211,7 @@ class Host {
     for (const p of this.players.values()) Object.assign(p, { ready: false, broken: false, waited: false, result: null, playing: true });
     this.send(null, {
       type: 'prepare', token: this.token, round: this.round, rounds: this.rounds,
-      time: this.time, artists: this.artists, video: this.current.video.id, frac: this.current.frac,
+      time: this.time, artists: this.artists, packs: this.packs, video: this.current.video.id, frac: this.current.frac,
     });
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.loadOver(), LOAD_LIMIT);
@@ -3680,7 +3694,7 @@ return { roomsOn, CODE_LENGTH, newCode, cleanCode, openRoom, joinRoom, cleanName
 M.app = (() => {
 const RAW = M.videos.default;
 const {
-  DEFAULT_CONFIG, DAILY, ROUND_OPTIONS, TIME_OPTIONS, MAX_POINTS,
+  DEFAULT_CONFIG, DAILY, ROUND_OPTIONS, TIME_OPTIONS, MAX_POINTS, PACKS, packName,
   norm, pointsFor, poolFor, cleanConfig, dayNumber, dailyQueue, randomQueue, suggest,
 } = M.logic;
 const { Host } = M.host;
@@ -3769,6 +3783,8 @@ function problem(title, text) { leave(); $('problem-title').textContent = title;
 
 /* ---------- setup form (shared by singleplayer and rooms) ---------- */
 const setups = [];
+const decades = packs => names(packs.map(packName));
+const NOTHING = 'Those artists have no videos in the packs you picked. Add a pack or change the artists.';
 function buildSetup(root) {
   root.append($('setup-template').content.cloneNode(true));
   const q = s => root.querySelector(s);
@@ -3782,6 +3798,14 @@ function buildSetup(root) {
       q(`[data-${key}]`).append(label);
     }
   }
+  for (const d of PACKS) {
+    const label = el('label'), input = el('input'), face = el('span', '', packName(d));
+    Object.assign(input, { type: 'checkbox', value: d });
+    input.onchange = () => { config.packs = PACKS.filter(p => p === d ? input.checked : config.packs.includes(p)); changed(); };
+    face.append(el('small', '', plural(poolFor(VIDEOS, [], [d]).length, 'video')));
+    label.append(input, face);
+    q('[data-packs]').append(label);
+  }
   const search = q('[data-search]');
   const toggle = name => {
     config.artists = config.artists.includes(name) ? config.artists.filter(a => a !== name) : [...config.artists, name];
@@ -3789,20 +3813,24 @@ function buildSetup(root) {
   };
   const paint = () => {
     for (const i of root.querySelectorAll('input[type=radio]')) i.checked = config[i.name.slice(group.length)] === +i.value;
+    for (const i of root.querySelectorAll('input[type=checkbox]')) i.checked = config.packs.includes(+i.value);
     q('[data-chosen]').replaceChildren(...config.artists.map(name => {
       const b = el('button', '', `${name} ×`);
       b.type = 'button'; b.setAttribute('aria-label', `Remove ${name}`); b.onclick = () => { toggle(name); search.focus(); };
       return b;
     }));
     const k = norm(search.value);
-    const found = ARTISTS.filter(a => !config.artists.includes(a.name) && (' ' + a.key).includes(' ' + k)).slice(0, 16);
+    // Only offer artists with something in the chosen packs, and count just those videos.
+    const inPacks = new Map();
+    for (const v of poolFor(VIDEOS, [], config.packs)) for (const a of v.artists) inPacks.set(a, (inPacks.get(a) || 0) + 1);
+    const found = ARTISTS.filter(a => inPacks.has(a.name) && !config.artists.includes(a.name) && (' ' + a.key).includes(' ' + k)).slice(0, 16);
     q('[data-found]').replaceChildren(...found.map(a => {
       const b = el('button', '', a.name);
-      b.type = 'button'; b.append(el('small', '', a.n)); b.onclick = () => { search.value = ''; toggle(a.name); };
+      b.type = 'button'; b.append(el('small', '', inPacks.get(a.name))); b.onclick = () => { search.value = ''; toggle(a.name); };
       return b;
-    }), ...(found.length ? [] : [el('p', 'hint', 'No artist by that name in the list.')]));
-    const n = poolFor(VIDEOS, config.artists).length;
-    q('[data-count]').textContent = (config.artists.length ? `${plural(n, 'video')} by the artists you picked.` : `Any artist: ${fmt(n)} videos. Pick some to narrow it down.`)
+    }), ...(found.length ? [] : [el('p', 'hint', config.packs.length ? 'No artist by that name in the packs you picked.' : 'No artist by that name in the list.')]));
+    const n = poolFor(VIDEOS, config.artists, config.packs).length, from = config.packs.length ? ` from the ${decades(config.packs)}` : '';
+    q('[data-count]').textContent = !n ? NOTHING : (config.artists.length ? `${plural(n, 'video')} by the artists you picked${from}.` : `Any artist${from}: ${plural(n, 'video')}. Pick some to narrow it down.`)
       + (n < config.rounds ? ` That makes a game of ${plural(n, 'round')}.` : '');
   };
   search.oninput = paint;
@@ -3810,13 +3838,18 @@ function buildSetup(root) {
   // Typing an artist and pressing Start counts as picking them.
   root.settle = () => {
     const k = norm(search.value);
-    if (!k) { search.value = ''; return true; }
+    const playable = () => {
+      if (poolFor(VIDEOS, config.artists, config.packs).length) return true;
+      q('[data-count]').scrollIntoView({ block: 'center' });
+      return false;
+    };
+    if (!k) { search.value = ''; return playable(); }
     const matches = ARTISTS.filter(a => (' ' + a.key).includes(' ' + k));
     const best = matches.find(a => a.key === k) || (matches.length === 1 ? matches[0] : null);
     if (best) {
       search.value = '';
       if (config.artists.includes(best.name)) paint(); else toggle(best.name);
-      return true;
+      return playable();
     }
     q('[data-count]').textContent = matches.length ? `More than one artist matches “${search.value.trim()}”. Tap the one you want, or clear the box.`
       : `“${search.value.trim()}” isn't in the list. Try another artist, or clear the box.`;
@@ -4022,7 +4055,7 @@ function localGame(kind) {
 }
 function startSolo() {
   localGame('solo');
-  host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists });
+  host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists, packs: config.packs });
 }
 
 const dailyState = () => { const d = store.get('daily', null); return d?.day === dayNumber() ? d : null; };
@@ -4145,7 +4178,7 @@ function removeButton(p) {
 }
 function summary(c, playing) {
   c = cleanConfig(c);
-  $('lobby-summary').textContent = `${plural(c.rounds, 'round')}, ${c.time} seconds each, ${c.artists.length ? names(c.artists) : 'any artist'}. `
+  $('lobby-summary').textContent = `${plural(c.rounds, 'round')}, ${c.time} seconds each, ${c.packs.length ? `${decades(c.packs)}, ` : ''}${c.artists.length ? names(c.artists) : 'any artist'}. `
     + (playing ? 'A game is under way. You join at the next video.' : 'The host starts the game.');
 }
 
@@ -4181,7 +4214,7 @@ function prepare(m) {
   round = { ...m, phase: 'load', results: new Map() };
   show('game');
   $('view-game').classList.toggle('many', mode === 'host' || mode === 'guest');
-  $('bar-info').textContent = `${mode === 'daily' ? 'Daily run, video' : 'Video'} ${m.round + 1} of ${m.rounds}${theme(m.artists)}`;
+  $('bar-info').textContent = `${mode === 'daily' ? 'Daily run, video' : 'Video'} ${m.round + 1} of ${m.rounds}${!m.packs?.length ? '' : m.packs.length > 2 ? `, ${m.packs.length} packs` : `, ${decades(m.packs)}`}${theme(m.artists)}`;
   $('screen').classList.add('secret'); $('screen').classList.remove('ad');
   $('cover').hidden = false; $('peek').hidden = false;
   $('cover-text').textContent = 'Finding a video';
@@ -4419,7 +4452,7 @@ $('create').onclick = createRoom;
 $('join-form').onsubmit = enterRoom;
 $('lock').onclick = () => { link.lock(!link.locked); paintLobby(); };
 $('copy-link').onclick = () => copy($('copy-link'), `${location.origin}${location.pathname}?room=${$('room-code').textContent}`);
-$('lobby-start').onclick = () => $('lobby-setup').settle() && host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists, auto: true });
+$('lobby-start').onclick = () => $('lobby-setup').settle() && host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists, packs: config.packs, auto: true });
 $('end-again').onclick = () => { if (mode === 'host') { host.stop(); showLobby(); } else startSolo(); };
 $('end-share').onclick = () => copy($('end-share'), shareText());
 $('go-profile').onclick = openProfile;
