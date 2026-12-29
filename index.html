@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rV2IcNHjiZFPnLqNNb4xPEMnxp7goiHkgum/diETb+U=' 'sha256-ylvg5IrMyHycqovrRZ+8Gy2K4T7cIp8xTI5srd/dRdY=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://0.peerjs.com wss://0.peerjs.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rV2IcNHjiZFPnLqNNb4xPEMnxp7goiHkgum/diETb+U=' 'sha256-GW01X+4HgVeyWR3+FSGidu2vJ0TVYexq1LC+SmfGU7o=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://0.peerjs.com wss://0.peerjs.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>On Mute: guess the music video</title>
 <meta name="description" content="A music video plays with no sound. Name the song before the clock runs out.">
@@ -156,6 +156,35 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .remove { min-height: 32px; margin-left: .5rem; padding: .1rem .6rem; border-radius: 4px; font-size: .85rem; font-weight: 600; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 .remove:hover { color: var(--deep); background: var(--wrong); box-shadow: none; }
 .scores .remove { grid-column: 2; justify-self: start; margin: .2rem 0 0; }
+
+/* Profile, leaderboard and banner */
+.avatar { display: inline-grid; place-items: center; flex: none; width: 2em; height: 2em; border-radius: 50%; font-size: 1rem; line-height: 1; }
+.avatar::before { content: none; }
+#go-profile { position: absolute; z-index: 1; top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem); display: flex; align-items: center; gap: .6rem; min-height: 48px; padding: .3rem 1rem .3rem .4rem; border-radius: 99px; background: var(--deep); font-weight: 700; max-width: calc(100% - 2rem); }
+#go-profile:hover { background: #061814; }
+#me-face { display: contents; } #me-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#home-streak { font-style: normal; font-size: .85rem; font-weight: 700; margin-left: .4rem; padding: .15rem .5rem; border-radius: 4px; background: var(--deep); color: var(--pink); white-space: nowrap; }
+.names li, .scores .who { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.scores .who span:last-child { overflow-wrap: anywhere; min-width: 0; }
+.scores li { align-items: center; }
+.scores .avatar { font-size: .85rem; } .scores.big .avatar { font-size: 1rem; }
+#profile-form, #account, #auth-form, #signed-in, #delete-form { display: grid; gap: 1.2rem; justify-items: start; width: 100%; }
+#account { border-top: 1px solid var(--line); padding-top: 1.5rem; } #account h3 { font-size: 1.4rem; }
+#preview { display: flex; align-items: center; gap: 1rem; font-size: 1.4rem; overflow-wrap: anywhere; } #preview .avatar { font-size: 2.2rem; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: .5rem; } fieldset:has(.faces) { width: 100%; }
+.faces button { width: 48px; height: 48px; border-radius: 50%; background: var(--deep); font-size: 1.4rem; line-height: 1; padding: 0; }
+.faces button[aria-pressed=true] { outline: 3px solid var(--text); outline-offset: 2px; }
+.radios label { display: flex; align-items: center; gap: .7rem; min-height: 44px; } .radios input[type=radio] { width: 20px; height: 20px; accent-color: var(--pink); }
+.good { color: var(--right); font-weight: 600; } #p-note:empty, #auth-note:empty, #board-note:empty { display: none; }
+.danger { background: var(--wrong); } .danger:hover { background: #ffa58c; }
+.tabs [aria-pressed=true] { background: var(--text); color: var(--deep); box-shadow: none; }
+#banner { position: fixed; z-index: 4; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 52px; padding: .2rem .4rem .2rem .9rem; padding-bottom: calc(.2rem + env(safe-area-inset-bottom)); background: var(--text); color: var(--deep); font-size: .92rem; line-height: 1.25; }
+#banner small { font-size: .75rem; font-weight: 700; padding: .05rem .35rem; border-radius: 3px; background: #c4d8d0; }
+#banner a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: 6px; background: var(--deep); color: var(--text); font-weight: 700; text-decoration: none; }
+#banner button { flex: none; width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; }
+#banner :focus-visible { outline-color: var(--ground); }
+.has-banner #view-home { padding-bottom: calc(clamp(1.25rem, 5vw, 4rem) + 52px); } .has-banner .sheet { padding-bottom: 7rem; }
+.credit .foot { margin: 1rem 0 0; display: flex; gap: 1.5rem; } .foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -166,15 +195,18 @@ input::placeholder { color: var(--soft); opacity: 1; }
 
 <main>
 <section id="view-home">
+  <button id="go-profile"><span id="me-face"></span><span id="me-name">Your profile</span></button>
   <svg class="glyph" viewBox="0 0 200 160" aria-hidden="true"><path d="M0 52h34l52-46v148l-52-46H0z"/><path d="M116 48l64 64M180 48l-64 64" class="x"/></svg>
   <div class="credit">
     <h1>On Mute</h1>
     <p>A music video plays with no sound. Name the song before the clock runs out. The faster you are, the more you score.</p>
     <nav class="menu">
-      <button id="go-daily"><b>Daily run</b><span id="daily-note">5 videos, 15 seconds each</span></button>
+      <button id="go-daily"><b>Daily run <em id="home-streak" hidden></em></b><span id="daily-note">5 videos, 15 seconds each</span></button>
       <button id="go-solo"><b>Singleplayer</b><span>Your artists, your rules</span></button>
       <button id="go-multi"><b>Multiplayer</b><span>Play friends with a room code</span></button>
+      <button id="go-board" hidden><b>Leaderboard</b><span>Today's best daily runs</span></button>
     </nav>
+    <p class="foot"><a href="guide.html">How to play</a> <a href="guide.html#privacy">Privacy</a></p>
   </div>
 </section>
 
@@ -244,10 +276,55 @@ input::placeholder { color: var(--soft); opacity: 1; }
 <section id="view-end" class="sheet" hidden>
   <h2 id="end-title"></h2>
   <p id="end-sub"></p>
+  <p id="end-streak" role="status" hidden></p>
   <ol id="end-scores" class="scores big"></ol>
   <ol id="end-rounds" class="rounds"></ol>
-  <div class="row"><button class="main" id="end-again"></button><button class="small" id="end-share" hidden>Copy result</button><button class="small" id="end-home">Home</button></div>
+  <div class="row"><button class="main" id="end-again"></button><button class="small" id="end-share" hidden>Copy result</button><button class="small" id="end-board" hidden>Leaderboard</button><button class="small" id="end-home">Home</button></div>
   <p id="end-note"></p>
+</section>
+
+<section id="view-profile" class="sheet" hidden>
+  <h2>Profile</h2>
+  <form id="profile-form">
+    <div id="preview"></div>
+    <p id="p-streak" class="hint"></p>
+    <label class="field">Default name <input id="p-name" maxlength="18" autocomplete="nickname"></label>
+    <fieldset><legend>Picture</legend><div id="p-faces" class="faces"></div></fieldset>
+    <fieldset><legend>Background</legend><div id="p-colors" class="faces"></div></fieldset>
+    <fieldset id="p-show"><legend>On leaderboards</legend><div class="radios">
+      <label><input type="radio" name="show" value="0"> Show my name and picture</label>
+      <label><input type="radio" name="show" value="1"> Show me as Anonymous</label>
+      <label><input type="radio" name="show" value="2"> Keep me off leaderboards</label>
+    </div></fieldset>
+    <div class="row"><button class="main" id="p-save">Save profile</button></div>
+    <p id="p-note" role="status"></p>
+  </form>
+  <div id="account" hidden>
+    <h3>Account</h3>
+    <form id="auth-form">
+      <p>Save your streak across devices and join the daily leaderboard.</p>
+      <label class="field">Email <input id="email" type="email" autocomplete="email"></label>
+      <label class="field">Password <input id="password" type="password" autocomplete="current-password" minlength="8"></label>
+      <div class="row"><button class="main">Sign in</button><button type="button" class="small" id="sign-up">Create account</button><button type="button" class="small" id="forgot">Reset password</button></div>
+      <p class="hint">You must be 13 or older. We store your email, profile and daily scores. Your email is never shown to other players, and you can delete everything at any time.</p>
+    </form>
+    <div id="signed-in" hidden>
+      <p id="who"></p>
+      <div class="row"><button class="small" id="sign-out">Sign out</button><button class="small" id="delete-open">Delete account</button></div>
+      <form id="delete-form" hidden>
+        <label class="field">Password, to delete everything for good <input id="delete-password" type="password" autocomplete="current-password"></label>
+        <button class="main danger">Delete my account</button>
+      </form>
+    </div>
+    <p id="auth-note" role="status"></p>
+  </div>
+</section>
+
+<section id="view-board" class="sheet" hidden>
+  <h2>Daily leaderboard</h2>
+  <div class="row tabs"><button class="small" id="b-today">Today</button><button class="small" id="b-yesterday">Yesterday</button></div>
+  <p id="board-note" role="status"></p>
+  <ol id="board" class="scores big"></ol>
 </section>
 
 <section id="view-problem" class="sheet" hidden>
@@ -255,6 +332,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
   <button class="main" id="problem-home">Home</button>
 </section>
 </main>
+<aside id="banner" aria-label="Advert" hidden><small>Ad</small><span id="banner-text"></span><a id="banner-link" target="_blank" rel="noopener sponsored"></a><button id="banner-hide" aria-label="Hide this advert">×</button></aside>
 
 <template id="setup-template">
   <fieldset><legend>Rounds</legend><div class="choices" data-rounds></div></fieldset>
@@ -2784,9 +2862,212 @@ function suggest(videos, text, limit = 6) {
 
 return { ROUND_OPTIONS, TIME_OPTIONS, DEFAULT_CONFIG, DAILY, MAX_POINTS, norm, pointsFor, isCorrect, titleSet, seeded, shuffle, poolFor, cleanConfig, segmentStart, dayNumber, dailyQueue, randomQueue, suggest };
 })();
+M.look = (() => {
+// Profile pictures are an emoji on a colour, stored as two small numbers.
+// Only ever add to the end of these lists: saved profiles point at positions.
+const FACES = ['🎧', '🎤', '🎸', '🥁', '🎹', '🎷', '🎺', '🎻', '🪩', '📺', '🦊', '🐸', '🐼', '🐯', '🦁', '🐨', '🐙', '🦄', '🐲', '👾', '🤖', '👻', '😎', '🔥'];
+const COLORS = [['Pink', '#ff9ebb'], ['Lime', '#b9f06b'], ['Orange', '#ffb35c'], ['Sky', '#8fd3ff'], ['Lilac', '#c9b3ff'], ['Red', '#ff7a66'], ['White', '#eef6f2'], ['Forest', '#3b6b5f']];
+
+const pick = (n, list) => Number.isInteger(n) && n >= 0 && n < list.length ? n : 0;
+const cleanLook = l => ({ face: pick(l?.face, FACES), color: pick(l?.color, COLORS) });
+
+// Names on the public leaderboard are stricter than room names. Keep in step with firestore.rules.
+const BLOCKED = /fuck|shit|cunt|nigg|fagg|rape|nazi|hitler|porn|retard/i;
+function nameProblem(name) {
+  if (!name) return 'Enter a name.';
+  if (!/^[\p{L}\p{N} _.'-]{1,18}$/u.test(name)) return 'Use letters, numbers, spaces and . _ - \' only, up to 18 characters.';
+  if (BLOCKED.test(name)) return 'Please pick a different name.';
+  return '';
+}
+
+// Streaks count days in a row with a finished daily run.
+function advanceStreak(s, day) {
+  if (day <= s.last) return s;
+  const streak = s.last === day - 1 ? s.streak + 1 : 1;
+  return { streak, best: Math.max(s.best, streak), last: day };
+}
+const liveStreak = (s, today) => s.last >= today - 1 ? s.streak : 0;
+
+return { FACES, COLORS, cleanLook, nameProblem, advanceStreak, liveStreak };
+})();
+M.banner = (() => {
+// The small banner at the bottom of menus. It never shows during a game.
+// Change the id whenever you change the banner, so people who hid the old one see the new one.
+// Set to null for no banner. This is a plain link, so it can carry a sponsor you deal with directly
+// or an affiliate link. Ad network code (AdSense) must not go here: its rules ban that. See guide.html.
+const BANNER = {
+  id: 'lasso-1',
+  text: 'Lasso for Animals: catch and collect pets on Roblox',
+  button: 'Play',
+  url: 'https://www.roblox.com/games/121141222575049/Lasso-for-Animals',
+};
+
+return { BANNER };
+})();
+M.cloudconfig = (() => {
+// Fill these in from Firebase (Project settings) to switch on accounts and leaderboards.
+// Both are public by design; firestore.rules is what protects the data.
+const CLOUD = { apiKey: 'AIzaSyDRG5-xLgSVeZ2g4NGu6_3fEZjoomElPr8', projectId: 'on-mute-c3eca' };
+
+return { CLOUD };
+})();
+M.cloud = (() => {
+// Accounts and leaderboards on Firebase, using its web API directly so that no
+// outside code has to run on the page.
+const { CLOUD } = M.cloudconfig;
+
+const cloudOn = !!(CLOUD.apiKey && CLOUD.projectId);
+const AUTH = CLOUD.auth || 'https://identitytoolkit.googleapis.com/v1';
+const TOKEN = CLOUD.token || 'https://securetoken.googleapis.com/v1';
+const STORE = (CLOUD.store || 'https://firestore.googleapis.com/v1') + `/projects/${CLOUD.projectId}/databases/(default)/documents`;
+const ROOT = `projects/${CLOUD.projectId}/databases/(default)/documents`;
+const BOARD_SIZE = 50;
+
+const SAVE = 'onmute.session';
+let session = null;       // { uid, email, refresh }
+let token = null;         // { value, until }
+try { const s = JSON.parse(localStorage.getItem(SAVE)); if (cloudOn && s?.uid && s?.refresh) session = s; } catch { /* none */ }
+const keep = () => { try { session ? localStorage.setItem(SAVE, JSON.stringify(session)) : localStorage.removeItem(SAVE); } catch { /* private mode */ } };
+const account = () => session && { uid: session.uid, email: session.email };
+
+class CloudError extends Error { constructor(code) { super(code); this.code = code; } }
+async function call(url, options) {
+  let res;
+  try { res = await fetch(url, { ...options, signal: AbortSignal.timeout(15000), referrerPolicy: 'strict-origin-when-cross-origin' }); }
+  catch { throw new CloudError('OFFLINE'); }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = (Array.isArray(body) ? body[0] : body)?.error;
+    throw new CloudError(res.status === 404 ? 'NOT_FOUND' : e?.status === 'INVALID_ARGUMENT' || !e?.status ? String(e?.message || res.status).split(' ')[0] : e.status);
+  }
+  return body;
+}
+const post = (url, data, headers = {}) => call(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(data) });
+const auth = (path, data) => post(`${AUTH}/accounts:${path}?key=${CLOUD.apiKey}`, data);
+
+function begin(r) {
+  session = { uid: r.localId, email: r.email, refresh: r.refreshToken };
+  token = { value: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 };
+  keep();
+}
+const signUp = async (email, password) => begin(await auth('signUp', { email, password, returnSecureToken: true }));
+const signIn = async (email, password) => begin(await auth('signInWithPassword', { email, password, returnSecureToken: true }));
+const resetPassword = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+function signOut() { session = token = null; keep(); }
+
+async function idToken() {
+  if (!session) throw new CloudError('SIGNED_OUT');
+  if (token && Date.now() < token.until) return token.value;
+  const was = session;
+  try {
+    const r = await call(`${TOKEN}/token?key=${CLOUD.apiKey}`, {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: session.refresh }),
+    });
+    if (session !== was) throw new CloudError('SIGNED_OUT');
+    session = { ...session, refresh: r.refresh_token };
+    token = { value: r.id_token, until: Date.now() + (r.expires_in - 120) * 1000 };
+    keep();
+    return token.value;
+  } catch (e) {
+    if (['TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'INVALID_REFRESH_TOKEN'].includes(e.code)) { signOut(); throw new CloudError('SIGNED_OUT'); }
+    throw e;
+  }
+}
+const bearer = async () => ({ authorization: 'Bearer ' + await idToken() });
+
+/* Firestore's typed values */
+const pack = v => Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'string' ? { stringValue: v } : { arrayValue: { values: v.map(pack) } };
+const packAll = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pack(v)]));
+const unpack = v => 'integerValue' in v ? Number(v.integerValue) : 'stringValue' in v ? v.stringValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(unpack) : null;
+const unpackAll = d => ({ id: d.name.split('/').at(-1), ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, unpack(v)])) });
+
+async function read(path) {
+  try { return unpackAll(await call(`${STORE}/${path}`, { headers: await bearer() })); }
+  catch (e) { if (e.code === 'NOT_FOUND') return null; throw e; }
+}
+const commit = async writes => post(`${STORE}:commit`, { writes }, await bearer());
+const doc = (path, data) => ({ name: `${ROOT}/${path}`, fields: packAll(data) });
+const me = () => `players/${session.uid}`;
+
+const boardRow = (p, d) => ({ name: p.show === 1 ? '' : p.name, face: p.show === 1 ? 0 : p.face, color: p.show === 1 ? 0 : p.color, streak: p.streak, score: d.score, right: d.right });
+const boardWrite = (p, d, day) => p.show === 2
+  ? { delete: `${ROOT}/daily/${day}/scores/${session.uid}` }
+  : { update: doc(`daily/${day}/scores/${session.uid}`, boardRow(p, d)) };
+
+const loadPlayer = () => read(me());
+const loadDay = day => read(`${me()}/days/${day}`);
+async function createPlayer({ name, face, color, show }) {
+  const p = { name, face, color, show, streak: 0, best: 0, last: 0 };
+  await commit([{ update: doc(me(), p), currentDocument: { exists: false } }]);
+  return p;
+}
+
+// Saves a finished daily run, the new streak and the leaderboard row together, once per day.
+async function submitDay(player, streak, day, results) {
+  const points = results.map(r => r.points);
+  const d = { score: points.reduce((a, b) => a + b, 0), right: points.filter(Boolean).length, points, ids: results.map(r => r.id) };
+  const p = { ...player, ...streak };
+  const writes = [
+    { update: doc(`${me()}/days/${day}`, d), currentDocument: { exists: false } },
+    { update: doc(me(), streak), updateMask: { fieldPaths: ['streak', 'best', 'last'] }, currentDocument: { exists: true } },
+  ];
+  if (p.show !== 2) writes.push(boardWrite(p, d, day));
+  await commit(writes);
+}
+
+async function myDays() {
+  const days = [];
+  let page = '';
+  do {
+    const r = await call(`${STORE}/${me()}/days?pageSize=300&mask.fieldPaths=score${page && '&pageToken=' + encodeURIComponent(page)}`, { headers: await bearer() });
+    days.push(...(r.documents || []).map(d => d.name.split('/').at(-1)));
+    page = r.nextPageToken || '';
+  } while (page);
+  return days;
+}
+async function inBatches(writes) { for (let i = 0; i < writes.length; i += 200) await commit(writes.slice(i, i + 200)); }
+
+async function saveProfile(player, change) {
+  const p = { ...player, ...change };
+  const writes = [{ update: doc(me(), change), updateMask: { fieldPaths: Object.keys(change) }, currentDocument: { exists: true } }];
+  const latest = p.last ? await loadDay(p.last) : null;
+  if (latest) writes.push(boardWrite(p, latest, p.last));
+  await commit(writes);
+  // Going anonymous or hidden also clears the name from older leaderboards.
+  if (p.show !== 0 && player.show === 0) {
+    await inBatches((await myDays()).filter(d => +d !== p.last).map(d => ({ delete: `${ROOT}/daily/${d}/scores/${session.uid}` })));
+  }
+}
+
+async function deleteAccount(password) {
+  await signIn(session.email, password);      // Firebase wants a fresh sign-in for this
+  const days = await myDays();
+  await inBatches(days.flatMap(d => [{ delete: `${ROOT}/daily/${d}/scores/${session.uid}` }, { delete: `${ROOT}/${me()}/days/${d}` }]));
+  await commit([{ delete: `${ROOT}/${me()}` }]);
+  await auth('delete', { idToken: await idToken() });
+  signOut();
+}
+
+const boards = new Map();       // day -> { at, rows }: saves reads when flicking between tabs
+const forgetBoards = () => boards.clear();
+async function loadBoard(day) {
+  const cached = boards.get(day);
+  if (cached && Date.now() - cached.at < 60000) return cached.rows;
+  const r = await post(`${STORE}/daily/${day}:runQuery`, {
+    structuredQuery: { from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: BOARD_SIZE },
+  });
+  const rows = r.filter(x => x.document).map(x => unpackAll(x.document));
+  boards.set(day, { at: Date.now(), rows });
+  return rows;
+}
+
+return { cloudOn, BOARD_SIZE, account, CloudError, signUp, signIn, resetPassword, signOut, loadPlayer, loadDay, createPlayer, submitDay, saveProfile, deleteAccount, forgetBoards, loadBoard };
+})();
 M.guard = (() => {
 // Nothing another player sends is trusted: every message is rebuilt here from
 // checked values, or dropped.
+const { cleanLook } = M.look;
 const { cleanConfig, TIME_OPTIONS, ROUND_OPTIONS, MAX_POINTS } = M.logic;
 
 const MAX_PLAYERS = 12;
@@ -2820,7 +3101,7 @@ function fromHost(m, videos, knownArtists) {
     case 'config': return { type: 'config', config: config() };
     case 'players':
       if (!Array.isArray(m.players) || m.players.length > MAX_PLAYERS) return null;
-      return { type: 'players', players: m.players.filter(p => id(p?.id)).map(p => ({ id: p.id, name: cleanName(p.name) || 'Guest', score: Math.round(num(p.score, 0, MAX_ROUNDS * MAX_POINTS)) })) };
+      return { type: 'players', players: m.players.filter(p => id(p?.id)).map(p => ({ id: p.id, name: cleanName(p.name) || 'Guest', ...cleanLook(p), score: Math.round(num(p.score, 0, MAX_ROUNDS * MAX_POINTS)) })) };
     case 'prepare':
       if (!int(m.token, 0, 1e9) || !int(m.rounds, 1, MAX_ROUNDS) || !int(m.round, 0, m.rounds - 1) || !TIME_OPTIONS.includes(m.time) || !videos.has(m.video)) return null;
       return { type: 'prepare', token: m.token, round: m.round, rounds: m.rounds, time: m.time, video: m.video, frac: num(m.frac, 0, 1), artists: artists(m.artists, knownArtists) };
@@ -2884,9 +3165,9 @@ class Host {
     this.token = 0;
   }
 
-  addPlayer(id, name) {
+  addPlayer(id, name, look = {}) {
     // No two players share a name, so nobody can pose as someone else.
-    this.players.set(id, { id, name: uniqueName(name, [...this.players.values()].map(p => p.name)), score: 0 });
+    this.players.set(id, { id, name: uniqueName(name, [...this.players.values()].map(p => p.name)), look, score: 0 });
     this.sendPlayers();
   }
 
@@ -2898,7 +3179,7 @@ class Host {
   }
 
   sendPlayers() {
-    this.send(null, { type: 'players', players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score })) });
+    this.send(null, { type: 'players', players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, ...p.look, score: p.score })) });
   }
 
   start({ queue, rounds, time, auto = false, firstRound = 0, artists = [] }) {
@@ -3147,6 +3428,7 @@ return { VideoPlayer };
 })();
 M.net = (() => {
 // Rooms over WebRTC, using PeerJS and its free public matchmaking server.
+const { cleanLook } = M.look;
 const { MAX_PLAYERS, cleanName, fromGuest, limiter } = M.guard;
 
 const PREFIX = 'on-mute-room-';
@@ -3178,7 +3460,7 @@ function watch(conn, onLost) {
   return { alive: () => { seen = Date.now(); }, drop: lost };
 }
 
-// handlers: join(id, name), leave(id), message(id, msg)
+// handlers: join(id, name, look), leave(id), message(id, msg)
 function openRoom(handlers) {
   return new Promise((resolve, reject) => {
     let opened = false, locked = false, waiting = 0;
@@ -3231,7 +3513,7 @@ function openRoom(handlers) {
         const w = watch(conn, () => { if (conns.get(id) === entry) { conns.delete(id); handlers.leave(id); } });
         entry.alive = w.alive; entry.drop = w.drop;
         conns.set(id, entry);
-        handlers.join(id, cleanName(conn.metadata?.name) || 'Guest');
+        handlers.join(id, cleanName(conn.metadata?.name) || 'Guest', cleanLook(conn.metadata));
       });
       conn.on('data', raw => {
         if (!entry || entry.muted) return;
@@ -3245,7 +3527,7 @@ function openRoom(handlers) {
 }
 
 // handlers: message(msg), lost(). Messages are raw: check them with fromHost().
-function joinRoom(code, name, handlers) {
+function joinRoom(code, name, look, handlers) {
   return new Promise((resolve, reject) => {
     const peer = new Peer();
     let joined = false;
@@ -3255,7 +3537,7 @@ function joinRoom(code, name, handlers) {
     peer.on('connection', conn => conn.close());   // guests never take calls
     peer.on('open', () => {
       if (joined) return;
-      const conn = peer.connect(PREFIX + code, { reliable: true, serialization: FORMAT, metadata: { name } });
+      const conn = peer.connect(PREFIX + code, { reliable: true, serialization: FORMAT, metadata: { name, ...look } });
       const mayTalk = limiter(80, 25);
       let w;
       conn.on('open', () => {
@@ -3286,6 +3568,9 @@ const { Host } = M.host;
 const { VideoPlayer } = M.player;
 const { openRoom, joinRoom, cleanCode, cleanName, CODE_LENGTH } = M.net;
 const { fromHost } = M.guard;
+const { FACES, COLORS, cleanLook, nameProblem, advanceStreak, liveStreak } = M.look;
+const { BANNER } = M.banner;
+const cloud = M.cloud;
 
 // Refuse to run inside someone else's page, where clicks could be hijacked.
 if (window.top !== window.self) {
@@ -3345,6 +3630,8 @@ const video = new VideoPlayer($('video'));
 function show(name) {
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== 'view-' + name;
   $('bar').hidden = name === 'home';
+  $('banner').hidden = !BANNER || name === 'game' || store.get('banner', '') === BANNER.id;
+  document.body.classList.toggle('has-banner', !$('banner').hidden);
   if (name !== 'game') $('bar-info').textContent = '';
   scrollTo(0, 0);
 }
@@ -3426,12 +3713,193 @@ function changed() {
   if (mode === 'host') link?.send(null, { type: 'config', config: shared() });
 }
 
+/* ---------- profile, streak and account ---------- */
+let profile = (p => ({ name: cleanName(p?.name), ...cleanLook(p), show: [0, 1, 2].includes(p?.show) ? p.show : 0 }))(store.get('profile', null) || { name: store.get('name', '') });
+let streak = (s => ({ streak: s?.streak | 0, best: s?.best | 0, last: s?.last | 0 }))(store.get('streak', null));
+let player = null;      // the account's saved copy, once loaded
+let syncNote = '';      // what the daily result page says about saving
+
+function avatar(look, anonymous) {
+  const a = el('span', 'avatar', anonymous ? '👤' : FACES[look.face | 0]);
+  a.setAttribute('aria-hidden', 'true');
+  a.style.background = anonymous ? 'var(--line)' : COLORS[look.color | 0][1];
+  return a;
+}
+const setProfile = p => { profile = { name: p.name, face: p.face, color: p.color, show: p.show }; store.set('profile', profile); };
+const setStreak = s => { streak = { streak: s.streak, best: s.best, last: s.last }; store.set('streak', streak); };
+const days = n => n === 1 ? '1 day' : `${fmt(n)} days`;
+
+const MESSAGES = {
+  EMAIL_EXISTS: 'That email already has an account. Sign in instead.', INVALID_LOGIN_CREDENTIALS: 'Wrong email or password.', EMAIL_NOT_FOUND: 'Wrong email or password.', INVALID_PASSWORD: 'Wrong email or password.',
+  INVALID_EMAIL: 'That email address does not look right.', WEAK_PASSWORD: 'Use a longer password.', PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'Use a stronger password.', MISSING_PASSWORD: 'Enter your password.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes and try again.', USER_DISABLED: 'This account has been turned off.', SIGNED_OUT: 'You have been signed out. Sign in again.',
+  OFFLINE: 'Could not connect. Check your connection and try again.', RESOURCE_EXHAUSTED: 'The game is very busy today. Try again tomorrow.',
+};
+const explain = e => MESSAGES[e.code] || 'Something went wrong. Try again in a moment.';
+
+// Loads the account and sends any finished daily run it has not got yet.
+let syncing = null;
+const sync = () => syncing ??= (async () => {
+  const user = cloud.account();
+  if (!user) return;
+  const mine = () => cloud.account()?.uid === user.uid;
+  let p = await cloud.loadPlayer();
+  if (!p) p = await cloud.createPlayer({ ...profile, name: nameProblem(profile.name) ? 'Player' : profile.name });
+  if (!mine()) return;
+  player = p; setProfile(p); setStreak(p);
+  const local = store.get('daily', null), today = dayNumber();
+  if (p.last === today && !(local?.day === today && local.by === user.uid)) {
+    // Already played today, perhaps on another device.
+    const d = await cloud.loadDay(today);
+    if (d && mine()) store.set('daily', { day: today, by: user.uid, results: d.points.map((n, i) => ({ id: d.ids[i], ok: n > 0, points: n })) });
+  } else if (local && local.results.length >= DAILY.rounds && !(local.by && local.by !== user.uid) && local.day > p.last && local.day >= today - 1) {
+    const next = advanceStreak(p, local.day);
+    await cloud.submitDay(p, next, local.day, local.results.slice(0, DAILY.rounds));
+    if (!mine()) return;
+    player = { ...p, ...next }; setStreak(next);
+    store.set('daily', { ...local, by: user.uid });
+    cloud.forgetBoards();
+  }
+})().finally(() => { syncing = null; refreshDaily(); });
+
+async function finishDaily() {
+  if (!cloud.account()) {
+    if (day > streak.last) setStreak(advanceStreak(streak, day));
+    syncNote = cloud.cloudOn ? 'Create an account in your profile to keep your streak and join the leaderboard.' : '';
+    return paintDailyNote();
+  }
+  syncNote = 'Saving your score.'; paintDailyNote();
+  try {
+    await syncing?.catch(() => {});
+    await sync();
+    syncNote = '';
+    const rows = await cloud.loadBoard(day), at = rows.findIndex(r => r.id === cloud.account()?.uid);
+    if (at >= 0) syncNote = `You're number ${at + 1} on today's leaderboard so far.`;
+  } catch (e) { syncNote = `Your score is saved on this device but not online yet. ${explain(e)}`; }
+  paintDailyNote();
+}
+function paintDailyNote() {
+  if (mode !== 'daily' || $('view-end').hidden) return;
+  const n = liveStreak(streak, dayNumber());
+  $('end-streak').textContent = [n ? `Streak: ${days(n)} in a row. Best: ${fmt(streak.best)}.` : '', syncNote].filter(Boolean).join(' ');
+  $('end-streak').hidden = !$('end-streak').textContent;
+}
+
+function paintProfile() {
+  const signedIn = !!cloud.account();
+  $('me-face').replaceChildren(avatar(profile));
+  $('me-name').textContent = profile.name || 'Your profile';
+  $('preview').replaceChildren(avatar(draft), el('b', '', cleanName($('p-name').value) || 'No name yet'));
+  $('p-streak').textContent = `Daily streak: ${days(liveStreak(streak, dayNumber()))}. Best: ${days(streak.best)}.`;
+  for (const [i, b] of [...$('p-faces').children].entries()) b.setAttribute('aria-pressed', i === draft.face);
+  for (const [i, b] of [...$('p-colors').children].entries()) b.setAttribute('aria-pressed', i === draft.color);
+  for (const r of document.querySelectorAll('[name=show]')) r.checked = +r.value === draft.show;
+  $('p-show').hidden = $('account').hidden = $('go-board').hidden = !cloud.cloudOn;
+  $('auth-form').hidden = signedIn; $('signed-in').hidden = !signedIn;
+  if (signedIn) $('who').textContent = `Signed in as ${cloud.account().email}.`;
+}
+let draft = { ...profile };
+function openProfile() {
+  leave(); draft = { ...profile };
+  $('p-name').value = profile.name; $('p-note').textContent = $('auth-note').textContent = ''; $('delete-form').hidden = true;
+  paintProfile(); show('profile');
+}
+for (const [i, face] of FACES.entries()) {
+  const b = el('button', '', face);
+  b.type = 'button'; b.setAttribute('aria-label', `Picture ${face}`); b.onclick = () => { draft.face = i; paintProfile(); };
+  $('p-faces').append(b);
+}
+for (const [i, [name, hex]] of COLORS.entries()) {
+  const b = el('button');
+  b.type = 'button'; b.style.background = hex; b.setAttribute('aria-label', name); b.onclick = () => { draft.color = i; paintProfile(); };
+  $('p-colors').append(b);
+}
+for (const r of document.querySelectorAll('[name=show]')) r.onchange = () => { draft.show = +r.value; };
+$('p-name').oninput = paintProfile;
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = bad ? 'error' : 'good'; };
+$('profile-form').onsubmit = async e => {
+  e.preventDefault();
+  const name = cleanName($('p-name').value), bad = nameProblem(name);
+  if (bad) { say('p-note', bad, true); return $('p-name').focus(); }
+  const next = { name, face: draft.face, color: draft.color, show: draft.show };
+  $('p-save').disabled = true; say('p-note', 'Saving.');
+  try {
+    if (cloud.account()) {
+      if (!player) await sync();
+      await cloud.saveProfile(player, next);
+      player = { ...player, ...next }; cloud.forgetBoards();
+    }
+    setProfile(next); draft = { ...next }; $('p-name').value = name; $('name').value = name;
+    say('p-note', 'Saved.');
+  } catch (err) { say('p-note', explain(err), true); }
+  $('p-save').disabled = false; paintProfile();
+};
+
+async function withAccount(action, done) {
+  for (const b of $('account').querySelectorAll('button')) b.disabled = true;
+  say('auth-note', 'One moment.');
+  try { await action(); say('auth-note', done); }
+  catch (e) { say('auth-note', explain(e), true); }
+  for (const b of $('account').querySelectorAll('button')) b.disabled = false;
+  $('password').value = $('delete-password').value = '';
+  draft = { ...profile }; $('p-name').value = profile.name; paintProfile();
+}
+const enter = (fn, done) => {
+  const email = $('email').value.trim(), password = $('password').value;
+  if (!email || !password) return say('auth-note', 'Enter your email and a password.', true);
+  if (fn === cloud.signUp && password.length < 8) return say('auth-note', 'Use a password of at least 8 characters.', true);
+  withAccount(async () => { player = null; await fn(email, password); await sync(); }, done);
+};
+$('auth-form').onsubmit = e => { e.preventDefault(); enter(cloud.signIn, 'Signed in.'); };
+$('sign-up').onclick = () => enter(cloud.signUp, 'Account created. Your streak and daily scores are now saved online.');
+$('forgot').onclick = () => {
+  const email = $('email').value.trim();
+  if (!email) return say('auth-note', 'Enter your email first.', true);
+  withAccount(async () => { try { await cloud.resetPassword(email); } catch (e) { if (e.code !== 'EMAIL_NOT_FOUND') throw e; } }, 'If that email has an account, a reset link is on its way.');
+};
+function forgetAccount() { player = null; cloud.forgetBoards(); setStreak({ streak: 0, best: 0, last: 0 }); }
+$('sign-out').onclick = () => { cloud.signOut(); forgetAccount(); say('auth-note', 'Signed out.'); paintProfile(); };
+$('delete-open').onclick = () => { $('delete-form').hidden = false; $('delete-password').focus(); };
+$('delete-form').onsubmit = e => {
+  e.preventDefault();
+  const password = $('delete-password').value;
+  if (!password) return say('auth-note', 'Enter your password to delete the account.', true);
+  withAccount(async () => { await cloud.deleteAccount(password); forgetAccount(); $('delete-form').hidden = true; }, 'Your account, streak and scores have been deleted.');
+};
+
+/* ---------- leaderboard ---------- */
+let boardTab = 0;
+async function openBoard(back = 0) {
+  if (mode) leave();
+  boardTab = back; show('board');
+  $('b-today').setAttribute('aria-pressed', !back); $('b-yesterday').setAttribute('aria-pressed', !!back);
+  $('board').replaceChildren(); $('board-note').textContent = 'Loading scores.';
+  try {
+    const rows = await cloud.loadBoard(dayNumber() - back);
+    if (boardTab !== back) return;
+    const uid = cloud.account()?.uid;
+    $('board').replaceChildren(...rows.map((r, i) => {
+      const li = el('li'), who = el('span', 'who' + (r.id === uid ? ' me' : ''));
+      const anonymous = !r.name;
+      const place = i && rows[i - 1].score === r.score ? null : i + 1;
+      who.append(avatar(cleanLook(r), anonymous), el('span', '', (anonymous ? 'Anonymous' : cleanName(String(r.name))) + (r.id === uid ? ' (you)' : '')));
+      li.append(el('span', 'n', place ?? '='), who, el('span', 'pts', fmt(r.score | 0)), el('span', 'got miss', `${r.right | 0} of ${DAILY.rounds} right${r.streak > 1 ? `, ${fmt(r.streak | 0)}-day streak` : ''}`));
+      return li;
+    }));
+    const mine = rows.some(r => r.id === uid);
+    $('board-note').textContent = !rows.length ? (back ? 'Nobody finished yesterday\'s run.' : 'No scores yet. Finish the daily run to be first.')
+      : !uid ? 'Create an account in your profile to appear here.'
+      : profile.show === 2 ? 'You are hidden from leaderboards. You can change that in your profile.'
+      : !mine && rows.length >= cloud.BOARD_SIZE ? `These are the top ${cloud.BOARD_SIZE}.` : '';
+  } catch (e) { if (boardTab === back) $('board-note').textContent = explain(e); }
+}
+
 /* ---------- starting games ---------- */
 function localGame(kind) {
   leave();
   mode = kind; me = 'me';
   host = new Host((id, msg) => receive(msg), BY_ID);
-  host.addPlayer(me, 'You');
+  host.addPlayer(me, 'You', cleanLook(profile));
 }
 function startSolo() {
   localGame('solo');
@@ -3442,8 +3910,11 @@ const dailyState = () => { const d = store.get('daily', null); return d?.day ===
 function refreshDaily() {
   const d = dailyState();
   const done = d && d.results.length >= DAILY.rounds;
+  const run = liveStreak(streak, dayNumber());
+  $('home-streak').hidden = !run; $('home-streak').textContent = `${run}-day streak`;
   $('daily-note').textContent = !d ? '5 videos, 15 seconds each'
     : done ? `Done: ${fmt(total(d.results))} points` : `Continue at video ${d.results.length + 1}`;
+  paintProfile();
 }
 const total = results => results.reduce((s, r) => s + r.points, 0);
 function startDaily() {
@@ -3459,7 +3930,7 @@ function startDaily() {
 function readName() {
   const name = cleanName($('name').value);
   if (!name) { $('multi-error').textContent = 'Enter a name first.'; $('name').focus(); return null; }
-  store.set('name', name);
+  if (!profile.name) setProfile({ ...profile, name });
   $('multi-error').textContent = '';
   return name;
 }
@@ -3472,9 +3943,9 @@ async function createRoom() {
   try {
     let h;
     const room = await openRoom({
-      join: (id, n) => {
+      join: (id, n, look) => {
         room.send(id, { type: 'welcome', config: shared(), playing: !['lobby', 'done'].includes(h.phase) });
-        h.addPlayer(id, n);
+        h.addPlayer(id, n, look);
       },
       leave: id => h.removePlayer(id),
       message: (id, msg) => h.receive(id, msg),
@@ -3487,7 +3958,7 @@ async function createRoom() {
       if (!id || id === me) receive(msg);
     }, BY_ID);
     showLobby(room.code);
-    host.addPlayer(me, name);
+    host.addPlayer(me, name, cleanLook(profile));
   } catch { if (mine === attempt) $('multi-error').textContent = 'Could not open a room. Check your connection and try again.'; }
   finally { busy(false); }
 }
@@ -3502,7 +3973,7 @@ async function enterRoom(e) {
   $('multi-error').textContent = '';
   try {
     let conn;
-    conn = await joinRoom(code, name, {
+    conn = await joinRoom(code, name, cleanLook(profile), {
       message: raw => {
         const msg = link === conn && fromHost(raw, BY_ID, KNOWN_ARTISTS);
         if (msg) receive(msg);
@@ -3531,7 +4002,8 @@ function showLobby(code) {
 }
 function paintLobby() {
   $('lobby-players').replaceChildren(...players.map(p => {
-    const li = el('li', '', p.name + (p.id === me ? ' (you)' : ''));
+    const li = el('li');
+    li.append(avatar(p), el('span', '', p.name + (p.id === me ? ' (you)' : '')));
     if (mode === 'host' && p.id !== me) li.append(removeButton(p));
     return li;
   }));
@@ -3656,7 +4128,7 @@ function gotResult(m) {
   paintScores();
 }
 
-function saveDaily(results) { store.set('daily', { day, results }); }
+function saveDaily(results) { const by = cloud.account()?.uid; store.set('daily', { day, results, ...(by && { by }) }); }
 
 function reveal(m) {
   if (!round || round.token !== m.token) return;
@@ -3665,7 +4137,7 @@ function reveal(m) {
   round.results = new Map(m.results.map(r => [r.id, r]));
   const mine = round.results.get(me) || { ok: false, points: 0 };
   history = [...history, { id: m.video.id, title: m.video.title, artists: m.video.artists, ok: mine.ok, points: mine.points, elapsed: mine.elapsed, void: mine.void }];
-  if (mode === 'daily') saveDaily(history);
+  if (mode === 'daily') { saveDaily(history); if (history.length >= DAILY.rounds) finishDaily(); }
   $('screen').classList.remove('secret', 'ad'); $('cover').hidden = true;
   $('lower').className = 'lower';
   $('l-artist').textContent = names(m.video.artists);
@@ -3689,7 +4161,9 @@ function reveal(m) {
 const ranked = () => [...players].sort((a, b) => b.score - a.score);
 function scoreRow(p, i) {
   const li = el('li');
-  li.append(el('span', 'n', i + 1), el('span', 'who' + (p.id === me ? ' me' : ''), p.name), el('span', 'pts', fmt(p.score)));
+  const who = el('span', 'who' + (p.id === me ? ' me' : ''));
+  who.append(avatar(p), el('span', '', p.name));
+  li.append(el('span', 'n', i + 1), who, el('span', 'pts', fmt(p.score)));
   return li;
 }
 function paintScores() {
@@ -3726,7 +4200,9 @@ function showEnd() {
   $('end-again').hidden = mode === 'daily' || mode === 'guest';
   $('end-again').textContent = many ? 'Back to the room' : 'Play again';
   $('end-note').textContent = mode === 'daily' ? 'Five new videos arrive at midnight.' : mode === 'guest' ? 'The host can start another game.' : '';
+  $('end-streak').hidden = true; $('end-board').hidden = mode !== 'daily' || !cloud.cloudOn;
   show('end');
+  if (mode === 'daily') { if (streak.last >= day && !syncing) paintDailyNote(); else finishDaily(); }
 }
 function shareText() {
   const squares = history.map(r => !r.ok ? '⬛' : r.points >= 700 ? '🟩' : r.points >= 400 ? '🟨' : '🟧').join('');
@@ -3809,13 +4285,20 @@ $('copy-link').onclick = () => copy($('copy-link'), `${location.origin}${locatio
 $('lobby-start').onclick = () => $('lobby-setup').settle() && host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists, auto: true });
 $('end-again').onclick = () => { if (mode === 'host') { host.stop(); showLobby(); } else startSolo(); };
 $('end-share').onclick = () => copy($('end-share'), shareText());
+$('go-profile').onclick = openProfile;
+$('go-board').onclick = $('end-board').onclick = $('b-today').onclick = () => openBoard(0);
+$('b-yesterday').onclick = () => openBoard(1);
+$('banner-hide').onclick = () => { store.set('banner', BANNER.id); $('banner').hidden = true; document.body.classList.remove('has-banner'); };
 $('to-home').onclick = $('end-home').onclick = $('problem-home').onclick = goHome;
 addEventListener('pagehide', () => link?.close());
 
 document.querySelectorAll('[data-setup]').forEach(buildSetup);
 setups.forEach(p => p());
 refreshDaily();
-$('name').value = store.get('name', '');
+$('name').value = profile.name;
+if (BANNER) { $('banner-text').textContent = BANNER.text; $('banner-link').textContent = BANNER.button; $('banner-link').href = BANNER.url; }
+show('home');
+if (cloud.account()) sync().catch(() => {});
 const invited = cleanCode(new URLSearchParams(location.search).get('room'));
 if (invited) { $('code').value = invited; show('multi'); $('name').focus(); }
 

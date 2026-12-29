@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<title>How to play On Mute: scoring, tips and privacy</title>
+<meta name="description" content="How On Mute works: the scoring, the daily run and streaks, tips for naming a music video without sound, and what the game stores about you.">
+<meta name="theme-color" content="#12372f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312372f'/%3E%3Cpath d='M6 12h5l7-6v20l-7-6H6zM21 12l7 8M28 12l-7 8' fill='%23ff9ebb' stroke='%23ff9ebb' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,600..900&family=Figtree:wght@400..700&display=swap">
+<style>
+:root { --ground: #12372f; --deep: #0a231e; --line: #3b6b5f; --text: #eef6f2; --soft: #a9c8bd; --pink: #ff9ebb; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--ground); color: var(--text); font: 400 1.0625rem/1.6 "Figtree", system-ui, sans-serif; }
+header, main, footer { width: min(100%, 42rem); margin: 0 auto; padding: 1rem 1.25rem; }
+h1, h2, .mark { font-family: "Anybody", "Arial Black", sans-serif; font-stretch: 140%; font-weight: 850; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 9vw, 3.4rem); margin: 1rem 0 1.25rem; }
+h2 { font-size: 1.5rem; margin: 2.75rem 0 .75rem; }
+p, ul, table { margin: 0 0 1rem; } li { margin-bottom: .5rem; } ul { padding-left: 1.2rem; }
+a { color: inherit; text-underline-offset: 3px; } :focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.mark { color: var(--pink); text-decoration: none; font-size: 1.15rem; display: inline-block; padding: .5rem 0; }
+.play { display: inline-flex; align-items: center; min-height: 48px; padding: .6rem 1.3rem; border-radius: 6px; background: var(--pink); color: var(--deep); font-weight: 700; text-decoration: none; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .6rem 0; border-bottom: 1px solid var(--line); } th:last-child, td:last-child { text-align: right; }
+footer { color: var(--soft); padding-bottom: 7rem; }
+</style>
+</head>
+<body>
+<header><a class="mark" href="./">On Mute</a></header>
+<main>
+<h1>How to play</h1>
+<p>A music video starts at a random point with the sound off. Work out which song it is from the picture alone, type the title, and press Guess. You can guess as many times as you like until the clock runs out.</p>
+
+<h2>Scoring</h2>
+<p>A right answer is worth up to 1,000 points, and the value falls steadily to 100 as the clock runs down. Wrong guesses cost nothing except time. This is what an answer is worth in a 15-second round:</p>
+<table><thead><tr><th>You answer after</th><th>Points</th></tr></thead><tbody><tr><td>1 second</td><td>940</td></tr><tr><td>5 seconds</td><td>700</td></tr><tr><td>10 seconds</td><td>400</td></tr><tr><td>14 seconds</td><td>160</td></tr></tbody></table>
+<p>Small spelling mistakes are forgiven, and numbers can be written as digits or words. A guess still has to be recognisably the right title.</p>
+
+<h2>The daily run</h2>
+<p>Everyone gets the same five videos each day, with 15 seconds for each and one try. A new set arrives at midnight where you are. Finishing the run on days in a row builds your streak, even if you score nothing. Miss a day and it goes back to one.</p>
+<p>The clock does not start until the video is really playing, so an advert or a slow connection does not cost you points. Opening the video's title or leaving the page during a round makes that round worth nothing.</p>
+
+<h2>Your own rules</h2>
+<p>Singleplayer and multiplayer let you choose the number of rounds, the seconds per round and which artists can come up. For multiplayer, one person opens a room and shares its code. Up to 12 people can play, and everyone sees the same video at the same point.</p>
+
+<h2>Getting better without the sound</h2>
+<ul>
+<li><b>Watch mouths first.</b> A chorus repeats its key words, and the title is usually one of them. Wait for a close-up and read the line that comes round twice.</li>
+<li><b>Date the picture.</b> A square frame, soft colour and film grain suggest the 1980s or 1990s. Sharp widescreen with neat colour grading is likely to be from the 2010s or later. That alone rules out most of an artist's songs.</li>
+<li><b>Count the performers.</b> Four people with instruments, five people dancing in formation and one singer alone in a room each narrow the genre quickly.</li>
+<li><b>Look for the big idea.</b> Many famous videos are built on one image: a single unbroken shot, a costume, an animation style, a place. Name the idea and the song often follows.</li>
+<li><b>Guess early.</b> Wrong answers are free, and a right one at five seconds beats a certain one at fourteen.</li>
+<li><b>Practise by artist.</b> Set singleplayer to two or three artists you half know. You will learn their videos far faster than with everything mixed in.</li>
+</ul>
+
+<h2 id="privacy">Privacy</h2>
+<p>You can play without an account. Your name, picture, settings, streak and today's run are kept in your own browser.</p>
+<p>If you create an account, your email address, profile and daily scores are stored with Google Firebase. Your email is never shown to other players. You choose in your profile whether leaderboards show your name, show you as Anonymous or leave you out. Deleting your account there deletes all of it. Accounts are for people aged 13 and over.</p>
+<p>Videos are played by YouTube, and fonts come from Google, so Google receives your IP address and may set cookies when a video loads. Multiplayer connects players directly to each other after an introduction by the PeerJS server, so people in your room could find out your IP address.</p>
+<a class="play" href="./">Play On Mute</a>
+</main>
+<footer><p>On Mute is a fan-made game and is not connected with YouTube or the artists. Song details come from Wikidata.</p></footer>
+</body>
+</html>
