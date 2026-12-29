@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CNG2h8pOxR4SWV/wrS33GmcbawhRup8k5pQbq85KyqA=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.firebasedatabase.app https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+1eyEea4Kp47A4RhFGWdc4KFv3Io+jyFTmIuYQHM/LA=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.firebasedatabase.app https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>On Mute: guess the music video</title>
 <meta name="description" content="A music video plays with no sound. Name the song before the clock runs out.">
@@ -4340,6 +4340,8 @@ async function copy(button, text) {
 
 /* ---------- guess box ---------- */
 let options = [], active = -1;
+let chosen = null;       // the song last tapped in the list, while its title is still in the box
+let touching = false;    // a finger is on the list: some phones move focus before the tap counts
 function closeOptions() { options = []; active = -1; $('options').hidden = true; $('guess').setAttribute('aria-expanded', 'false'); $('guess').removeAttribute('aria-activedescendant'); }
 function paintOptions() {
   // Show as many as fit under the box (above a phone keyboard); if barely any do, open upwards.
@@ -4351,21 +4353,33 @@ function paintOptions() {
   $('options').replaceChildren(...options.map((v, i) => {
     const li = el('li', '', v.title);
     li.id = 'opt' + i; li.setAttribute('role', 'option'); li.append(el('span', '', names(v.artists)));
-    li.onpointerdown = e => e.preventDefault();   // keep focus in the box
-    li.onclick = () => submit(v);
+    li.onclick = () => fill(v);
     return li;
   }));
   $('options').hidden = false; $('guess').setAttribute('aria-expanded', 'true');
 }
+function fill(v) {
+  touching = false;
+  $('guess').value = v.title; chosen = v; closeOptions();
+  $('guess').focus({ preventScroll: true });
+}
 function submit(picked) {
+  if (!picked && chosen?.title === $('guess').value) picked = chosen;
   const text = picked ? picked.title : $('guess').value.trim();
   if (round?.phase !== 'play' || $('guess').disabled || !text) return;
-  round.tried = text;
+  round.tried = text; chosen = null;
   $('guess').value = ''; closeOptions(); $('guess').focus({ preventScroll: true });
   toHost({ type: 'guess', token: round.token, text, picked: picked?.id, elapsed: elapsed() });
 }
-$('guess').oninput = paintOptions;
-$('guess').onblur = closeOptions;
+$('guess').oninput = () => { chosen = null; paintOptions(); };
+$('guess').onblur = () => setTimeout(() => { if (!touching && document.activeElement !== $('guess')) closeOptions(); }, 150);
+let lifted = 0;
+$('options').onpointerdown = () => { clearTimeout(lifted); touching = true; };
+$('options').onmousedown = e => e.preventDefault();   // keep focus in the box
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
+  clearTimeout(lifted);
+  lifted = setTimeout(() => { if (touching) { touching = false; if (document.activeElement !== $('guess')) closeOptions(); } }, 400);
+});
 $('guess').onkeydown = e => {
   if (e.key === 'Escape') closeOptions();
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && options.length) {
