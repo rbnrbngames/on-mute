@@ -95,6 +95,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
 /* While guessing, the frame is taller than the screen so YouTube's own title
    bar sits outside the visible area. The full player returns with the answer. */
 .secret #video { inset: -110px 0; pointer-events: none; }
+.tap #video { pointer-events: auto; }
 #video iframe { width: 100%; height: 100%; display: block; border: 0; }
 #cover { position: absolute; inset: 0; background: var(--deep); display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 1rem; }
 #cover-text { font-family: var(--wide); font-stretch: 130%; font-weight: 750; font-size: clamp(1.1rem, 4vw, 1.9rem); }
@@ -2772,16 +2773,16 @@ class Host {
   load() {
     this.phase = 'load';
     this.token++;
-    for (const p of this.players.values()) Object.assign(p, { ready: false, broken: false, result: null, playing: true });
+    for (const p of this.players.values()) Object.assign(p, { ready: false, broken: false, waited: false, result: null, playing: true });
     this.send(null, {
       type: 'prepare', token: this.token, round: this.round, rounds: this.rounds,
       time: this.time, video: this.current.video.id, frac: this.current.frac,
     });
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      if (this.active().some(p => p.ready)) this.go(); else this.replace();
-    }, LOAD_LIMIT);
+    this.timer = setTimeout(() => this.loadOver(), LOAD_LIMIT);
   }
+
+  loadOver() { if (this.active().some(p => p.ready)) this.go(); else this.replace(); }
 
   // A video that is blocked or removed is swapped for a spare one.
   replace() {
@@ -2813,6 +2814,12 @@ class Host {
     if (!p || !m || m.token !== this.token || !p.playing) return;
     if (this.phase === 'load') {
       if (m.type === 'ready') { p.ready = true; this.checkReady(); }
+      if (m.type === 'stuck' && !p.waited) {
+        // Give someone who has to tap the video time to do it.
+        p.waited = true;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.loadOver(), this.players.size > 1 ? LOAD_LIMIT : 60000);
+      }
       if (m.type === 'failed') {
         p.fails = (p.fails || 0) + 1;
         // One player who can't load anything must not use up everyone's videos.
@@ -2914,7 +2921,8 @@ class VideoPlayer {
     await this.made;
   }
 
-  // callbacks: ready(), failed(), stuck() when the browser refuses to autoplay
+  // callbacks: ready(), failed(), slow() while it is
+  // still loading, stuck() when the browser refuses to autoplay
   async load(id, time, frac, callbacks) {
     this.cancel();
     const job = this.job = { callbacks, sought: false };
@@ -2930,7 +2938,9 @@ class VideoPlayer {
       if (frame.title !== 'Mystery music video') frame.title = 'Mystery music video';
       const playing = this.yt.getPlayerState() === 1;
       if (!playing) {
-        if (!job.told && performance.now() - began > 5000) { job.told = true; callbacks.stuck(); }
+        const waited = performance.now() - began, buffering = this.yt.getPlayerState() === 3;
+        if (!job.slow && waited > 4000) { job.slow = true; callbacks.slow(); }
+        if (!job.told && waited > 8000 && !buffering && !job.sought) { job.told = true; callbacks.stuck(); }
         return;
       }
       if (this.yt.getVideoData?.()?.video_id !== id) return;
@@ -2960,7 +2970,8 @@ class VideoPlayer {
     job.callbacks.failed();
   }
 
-  nudge() { this.yt?.playVideo?.(); }
+  nudge() { this.yt?.mute?.(); this.yt?.playVideo?.(); }
+  get playing() { return this.yt?.getPlayerState?.() === 1; }
   setSound(on) { if (on) { this.yt.unMute(); this.yt.setVolume(70); } else this.yt?.mute?.(); }
   cancel() { clearInterval(this.job?.poll); this.job = null; }
   stop() { this.cancel(); this.start = null; this.yt?.mute?.(); this.yt?.stopVideo?.(); }
@@ -3314,7 +3325,7 @@ function prepare(m) {
   show('game');
   $('view-game').classList.toggle('many', mode === 'host' || mode === 'guest');
   $('bar-info').textContent = `${mode === 'daily' ? 'Daily run, video' : 'Video'} ${m.round + 1} of ${m.rounds}`;
-  $('screen').classList.add('secret');
+  $('screen').classList.add('secret'); $('screen').classList.remove('tap');
   $('cover').hidden = false; $('tap').hidden = true;
   $('cover-text').textContent = 'Finding a video';
   $('clock').className = 'clock'; $('clock').firstElementChild.style.transform = '';
@@ -3326,9 +3337,13 @@ function prepare(m) {
   feedback('');
   paintScores();
   video.load(m.video, m.time, m.frac, {
-    ready: () => { $('cover-text').textContent = 'Waiting for players'; $('tap').hidden = true; toHost({ type: 'ready', token }); },
+    ready: () => { $('screen').classList.remove('tap'); if (round?.token === token && round.phase !== 'load') { feedback(''); $('cover').hidden = true; } $('cover-text').textContent = 'Waiting for players'; $('tap').hidden = true; toHost({ type: 'ready', token }); },
     failed: () => toHost({ type: 'failed', token }),
-    stuck: () => { $('tap').hidden = false; $('cover-text').textContent = 'Your browser is holding the video'; },
+    slow: () => { $('cover-text').textContent = 'Still loading'; },
+    stuck: () => {
+      toHost({ type: 'stuck', token });
+      $('tap').hidden = false; $('cover-text').textContent = 'Tap to start the video';
+    },
   });
   $('guess').focus({ preventScroll: true });
 }
@@ -3336,6 +3351,7 @@ function prepare(m) {
 function go() {
   round.phase = 'play';
   round.began = performance.now();
+  if (!$('screen').classList.contains('tap')) feedback('');
   $('cover').hidden = true;
   // The round counts as used once the video is on screen, so a refresh is no second try.
   if (mode === 'daily') saveDaily([...history, { id: round.video, ok: false, points: 0 }]);
@@ -3378,7 +3394,7 @@ function reveal(m) {
   const mine = round.results.get(me) || { ok: false, points: 0 };
   history = [...history, { id: m.video.id, title: m.video.title, artists: m.video.artists, ok: mine.ok, points: mine.points, elapsed: mine.elapsed }];
   if (mode === 'daily') saveDaily(history);
-  $('screen').classList.remove('secret'); $('cover').hidden = true;
+  $('screen').classList.remove('secret', 'tap'); $('cover').hidden = true;
   $('lower').className = 'lower';
   $('l-artist').textContent = names(m.video.artists);
   $('l-title').textContent = m.video.title;
@@ -3491,7 +3507,16 @@ $('guess-form').onsubmit = e => { e.preventDefault(); submit(options[active]); }
 /* ---------- buttons ---------- */
 $('giveup').onclick = () => { if (round?.phase === 'play') toHost({ type: 'giveup', token: round.token }); };
 $('next').onclick = () => { if (host?.phase === 'reveal') host.next(); };
-$('tap').onclick = () => video.nudge();
+$('tap').onclick = () => {
+  video.nudge();
+  const token = round?.token;
+  // Some phone browsers only accept a tap on YouTube's own player, so uncover it.
+  setTimeout(() => {
+    if (round?.token !== token || video.playing || $('tap').hidden) return;
+    $('screen').classList.add('tap'); $('cover').hidden = true;
+    feedback('Tap the play button on the video. You only need to do this once.');
+  }, 1200);
+};
 $('sound').onclick = () => {
   const on = !$('sound').dataset.on;
   $('sound').dataset.on = on ? '1' : ''; $('sound').textContent = on ? 'Turn sound off' : 'Turn sound on';
