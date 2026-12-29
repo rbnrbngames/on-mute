@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>On Mute: guess the music video</title>
+<meta name="description" content="A music video plays with no sound. Name the song before the clock runs out.">
+<meta name="theme-color" content="#12372f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312372f'/%3E%3Cpath d='M6 12h5l7-6v20l-7-6H6zM21 12l7 8M28 12l-7 8' fill='%23ff9ebb' stroke='%23ff9ebb' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,600..900&family=Figtree:wght@400..700&display=swap">
+<style>
+:root {
+  --ground: #12372f; --deep: #0a231e; --raised: #1b4a3f; --line: #3b6b5f;
+  --text: #eef6f2; --soft: #a9c8bd; --pink: #ff9ebb; --right: #b9f06b; --wrong: #ff8a6b;
+  --wide: "Anybody", "Arial Black", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--ground); color: var(--text); font: 400 1.0625rem/1.5 "Figtree", system-ui, sans-serif; min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1; display: flex; flex-direction: column; }
+h1, h2, .mark, .worth b, #l-title { font-family: var(--wide); font-stretch: 140%; font-weight: 850; line-height: 1; }
+h2 { font-size: clamp(1.8rem, 6vw, 2.75rem); text-wrap: balance; }
+h3 { font-size: 1rem; }
+button, input, a { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.hint, #bar-info, #end-note, #after-note { color: var(--soft); }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem clamp(1rem, 3vw, 2rem); }
+.mark { font-size: 1.15rem; padding: .5rem 0; color: var(--pink); }
+
+.main, .small { min-height: 48px; padding: .6rem 1.3rem; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap; }
+.main { background: var(--pink); color: var(--deep); }
+.main:hover { background: #ffb8cd; }
+.main:disabled { background: var(--raised); color: var(--soft); cursor: not-allowed; }
+.small, .main.alt { background: none; color: var(--text); box-shadow: inset 0 0 0 2px var(--line); }
+.small:hover, .main.alt:hover { background: var(--raised); }
+
+/* Home: one frame of a video, with the menu as its corner credit */
+#view-home { flex: 1; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: clamp(1.25rem, 5vw, 4rem); min-height: 100dvh; }
+.glyph { position: absolute; right: -9vw; top: 50%; width: min(78vw, 125vh); transform: translateY(-58%); fill: var(--raised); }
+.glyph .x { stroke: var(--pink); stroke-width: 15; fill: none; }
+.credit { position: relative; width: min(100%, 33rem); }
+.credit h1 { font-size: clamp(3.1rem, 13vw, 6.5rem); letter-spacing: -.035em; white-space: nowrap; }
+.credit p { margin: 1rem 0 1.75rem; max-width: 40ch; }
+.menu { display: grid; gap: .6rem; }
+.menu button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .95rem 1.2rem; border-radius: 6px; background: var(--deep); text-align: left; }
+.menu button:hover { background: #061814; }
+.menu button:first-child { background: var(--pink); color: var(--deep); }
+.menu button:first-child:hover { background: #ffb8cd; }
+.menu b { font-size: 1.2rem; }
+.menu span { font-size: .95rem; text-align: right; }
+
+.sheet { width: min(100%, 46rem); margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 4rem; display: grid; gap: 1.5rem; justify-items: start; align-content: start; }
+.sheet > * { max-width: 100%; }
+.setup, .sheet .split, .sheet .names, .sheet .scores, .sheet .rounds, .roomhead { width: 100%; }
+.setup { display: grid; gap: 1.6rem; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { font-weight: 700; padding: 0; margin-bottom: .5rem; }
+.choices, .chips, .row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.choices label { position: relative; }
+.choices input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.choices span { display: grid; place-items: center; min-width: 3.4rem; height: 48px; border-radius: 6px; background: var(--deep); font-weight: 700; font-variant-numeric: tabular-nums; }
+.choices input:checked + span { background: var(--text); color: var(--deep); }
+.choices input:focus-visible + span { outline: 3px solid var(--pink); outline-offset: 3px; }
+.chips button { min-height: 44px; padding: .35rem .9rem; border-radius: 99px; background: var(--deep); overflow-wrap: anywhere; text-align: left; }
+.chips button:hover { background: var(--raised); }
+.chips small { color: var(--soft); margin-left: .35rem; }
+[data-chosen] button { background: var(--pink); color: var(--deep); font-weight: 700; }
+[data-chosen] button:hover { background: #ffb8cd; }
+[data-chosen]:not(:empty) { margin: .6rem 0 0; }
+input:not([type=radio]) { width: 100%; min-height: 48px; padding: .6rem .9rem; border-radius: 6px; border: 2px solid var(--line); background: var(--deep); }
+input::placeholder { color: var(--soft); opacity: 1; }
+[data-search] { margin: .8rem 0; }
+.field { display: grid; gap: .4rem; font-weight: 700; width: 100%; max-width: 22rem; }
+#code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; }
+.split > * { display: grid; gap: .9rem; justify-items: start; align-content: end; }
+.error { color: var(--wrong); font-weight: 600; }
+.error:empty { display: none; }
+.roomhead { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: end; }
+#room-code { letter-spacing: .12em; color: var(--pink); font-size: clamp(2.4rem, 11vw, 4rem); }
+.names { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: -1rem; font-size: 1.2rem; }
+
+/* Game */
+#view-game { width: 100%; max-width: 82rem; margin: 0 auto; padding: 0 clamp(0rem, 3vw, 2rem) 2rem; display: grid; gap: 1.5rem 2.5rem; justify-content: center; grid-template-columns: minmax(0, max(20rem, min(100%, calc((100dvh - 19rem) * 16 / 9)))); }
+#view-game.many { grid-template-columns: minmax(0, max(20rem, min(100% - 17rem, calc((100dvh - 19rem) * 16 / 9)))) 14.5rem; }
+.stage { min-width: 0; }
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+#video { position: absolute; inset: 0; }
+/* While guessing, the frame is taller than the screen so YouTube's own title
+   bar sits outside the visible area. The full player returns with the answer. */
+.secret #video { inset: -110px 0; pointer-events: none; }
+#video iframe { width: 100%; height: 100%; display: block; border: 0; }
+#cover { position: absolute; inset: 0; background: var(--deep); display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 1rem; }
+#cover-text { font-family: var(--wide); font-stretch: 130%; font-weight: 750; font-size: clamp(1.1rem, 4vw, 1.9rem); }
+.clock { height: 10px; background: var(--deep); overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--pink); transform-origin: left; }
+.clock.low i { background: var(--wrong); }
+.under { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: .9rem 0; min-height: 6.6rem; }
+.lower { min-width: 0; line-height: 1.3; }
+#l-title { font-size: clamp(1.2rem, 4.4vw, 1.9rem); margin: .2rem 0 .3rem; overflow-wrap: anywhere; line-height: 1.1; }
+.lower.blank #l-title { color: var(--line); letter-spacing: .08em; }
+#l-extra { color: var(--soft); }
+.worth { text-align: right; flex: none; }
+.worth b { display: block; font-size: clamp(1.7rem, 6vw, 2.5rem); font-variant-numeric: tabular-nums; }
+.worth.right b { color: var(--right); } .worth.zero b { color: var(--wrong); }
+#guess-form { display: flex; gap: .5rem; }
+.combo { position: relative; flex: 1; min-width: 0; }
+#options { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; list-style: none; padding: 4px; background: var(--text); color: var(--deep); border-radius: 6px; }
+#options.up { top: auto; bottom: calc(100% + 4px); }
+#options li { padding: .5rem .75rem; border-radius: 4px; cursor: pointer; line-height: 1.25; min-height: 44px; display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: center; }
+#options li span { color: #3f665b; }
+#options li[aria-selected=true], #options li:hover { background: var(--pink); }
+#options li[aria-selected=true] span, #options li:hover span { color: var(--deep); }
+#feedback { min-height: 1.6rem; margin-top: .5rem; font-weight: 600; }
+#feedback.wrong { color: var(--wrong); } #feedback.right { color: var(--right); }
+.shake { animation: shake .25s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+#after { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.scores { list-style: none; padding: 0; display: grid; align-content: start; }
+.scores li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .5rem; padding: .55rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.scores .n { color: var(--soft); } .scores .who { overflow-wrap: anywhere; } .scores .me { font-weight: 700; color: var(--pink); }
+.scores .pts { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.scores .got { grid-column: 2 / -1; font-size: .92rem; color: var(--right); } .scores .miss { color: var(--soft); }
+.scores.big { font-size: 1.2rem; }
+.rounds { list-style: none; padding: 0; }
+.rounds li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.rounds a { overflow-wrap: anywhere; text-underline-offset: 3px; }
+.rounds .r { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--right); } .rounds .r.no { color: var(--wrong); }
+@media (max-width: 900px) {
+  #view-game.many { grid-template-columns: minmax(0, 1fr); }
+  #view-game { padding-inline: 0; }
+  .under, #guess-form, #feedback, #after, #view-game .scores { margin-inline: 1rem; }
+}
+@media (max-width: 560px) {
+  .menu span { font-size: .85rem; max-width: 11rem; }
+  .glyph { top: 30%; width: 105vw; }
+  #guess-form { flex-wrap: wrap; } .combo { flex-basis: 100%; } #guess-form > button { flex: 1; }
+  .stage { display: flex; flex-direction: column; } .screen, .clock { order: -2; } #guess-form, #feedback { order: -1; } #guess-form { margin-top: .8rem; }
+  #options li { flex-wrap: nowrap; white-space: nowrap; }
+  #options li span { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+</style>
+</head>
+<body>
+<header id="bar" hidden>
+  <button class="mark" id="to-home">On Mute</button>
+  <span id="bar-info"></span>
+</header>
+
+<main>
+<section id="view-home">
+  <svg class="glyph" viewBox="0 0 200 160" aria-hidden="true"><path d="M0 52h34l52-46v148l-52-46H0z"/><path d="M116 48l64 64M180 48l-64 64" class="x"/></svg>
+  <div class="credit">
+    <h1>On Mute</h1>
+    <p>A music video plays with no sound. Name the song before the clock runs out. The faster you are, the more you score.</p>
+    <nav class="menu">
+      <button id="go-daily"><b>Daily run</b><span id="daily-note">5 videos, 15 seconds each</span></button>
+      <button id="go-solo"><b>Singleplayer</b><span>Your artists, your rules</span></button>
+      <button id="go-multi"><b>Multiplayer</b><span>Play friends with a room code</span></button>
+    </nav>
+  </div>
+</section>
+
+<section id="view-solo" class="sheet" hidden>
+  <h2>Singleplayer</h2>
+  <div class="setup" data-setup></div>
+  <button class="main" id="solo-start">Start</button>
+</section>
+
+<section id="view-multi" class="sheet" hidden>
+  <h2>Multiplayer</h2>
+  <label class="field">Your name <input id="name" maxlength="18" autocomplete="nickname"></label>
+  <div class="split">
+    <form id="join-form">
+      <label class="field">Room code <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <button class="main">Join room</button>
+    </form>
+    <div><p>No code? Open a room and share the link.</p><button class="main alt" id="create">Create room</button></div>
+  </div>
+  <p class="error" id="multi-error" role="alert"></p>
+</section>
+
+<section id="view-lobby" class="sheet" hidden>
+  <div class="roomhead"><div><span class="hint">Room code</span><h2 id="room-code"></h2></div><button id="copy-link" class="small">Copy invite link</button></div>
+  <h3>Players</h3>
+  <ul class="names" id="lobby-players"></ul>
+  <div class="setup" data-setup id="lobby-setup"></div>
+  <p id="lobby-summary"></p>
+  <button class="main" id="lobby-start">Start game</button>
+</section>
+
+<section id="view-game" hidden>
+  <div class="stage">
+    <div class="screen" id="screen">
+      <div id="video"></div>
+      <div id="cover"><p id="cover-text">Finding a video</p><button id="tap" class="main" hidden>Play the video</button></div>
+    </div>
+    <div class="clock" id="clock"><i></i></div>
+    <div class="under">
+      <div class="lower" id="lower" aria-live="polite">
+        <p id="l-artist"></p><p id="l-title"></p><p id="l-extra"></p>
+      </div>
+      <div class="worth"><b id="worth">1,000</b><span id="worth-label">points</span></div>
+    </div>
+    <form id="guess-form" autocomplete="off">
+      <div class="combo">
+        <input id="guess" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" aria-label="Song title" placeholder="Song title" maxlength="120" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <ul id="options" role="listbox" aria-label="Matching songs" hidden></ul>
+      </div>
+      <button class="main">Guess</button>
+      <button type="button" id="giveup" class="small">Give up</button>
+    </form>
+    <p id="feedback" role="status"></p>
+    <div id="after" hidden>
+      <button class="main" id="next">Next video</button>
+      <button class="small" id="sound">Turn sound on</button>
+      <a class="small" id="watch" target="_blank" rel="noopener">Watch on YouTube</a>
+      <span id="after-note"></span>
+    </div>
+  </div>
+  <ol id="scores" class="scores"></ol>
+</section>
+
+<section id="view-end" class="sheet" hidden>
+  <h2 id="end-title"></h2>
+  <p id="end-sub"></p>
+  <ol id="end-scores" class="scores big"></ol>
+  <ol id="end-rounds" class="rounds"></ol>
+  <div class="row"><button class="main" id="end-again"></button><button class="small" id="end-share" hidden>Copy result</button><button class="small" id="end-home">Home</button></div>
+  <p id="end-note"></p>
+</section>
+
+<section id="view-problem" class="sheet" hidden>
+  <h2 id="problem-title"></h2><p id="problem-text"></p>
+  <button class="main" id="problem-home">Home</button>
+</section>
+</main>
+
+<template id="setup-template">
+  <fieldset><legend>Rounds</legend><div class="choices" data-rounds></div></fieldset>
+  <fieldset><legend>Seconds per video</legend><div class="choices" data-time></div></fieldset>
+  <fieldset><legend>Artists</legend>
+    <p class="hint" data-count aria-live="polite"></p>
+    <div class="chips" data-chosen></div>
+    <input type="search" data-search placeholder="Search artists" aria-label="Search artists">
+    <div class="chips pick" data-found></div>
+  </fieldset>
+</template>
+<script>(()=>{function e(e,t,n,r){Object.defineProperty(e,t,{get:n,set:r,enumerable:!0,configurable:!0})}function t(e){return e&&e.__esModule?e.default:e}class n{constructor(){this.chunkedMTU=16300,this._dataCount=1,this.chunk=e=>{let t=[],n=e.byteLength,r=Math.ceil(n/this.chunkedMTU),i=0,o=0;for(;o<n;){let s=Math.min(n,o+this.chunkedMTU),a=e.slice(o,s),c={__peerData:this._dataCount,n:i,data:a,total:r};t.push(c),o=s,i++}return this._dataCount++,t}}}class r{append_buffer(e){this.flush(),this._parts.push(e)}append(e){this._pieces.push(e)}flush(){if(this._pieces.length>0){let e=new Uint8Array(this._pieces);this._parts.push(e),this._pieces=[]}}toArrayBuffer(){let e=[];for(let t of this._parts)e.push(t);return function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e){let e=new Uint8Array(t.buffer,t.byteOffset,t.byteLength);n.set(e,r),r+=t.byteLength}return n}(e).buffer}constructor(){this.encoder=new TextEncoder,this._pieces=[],this._parts=[]}}function i(e){return new s(e).unpack()}function o(e){let t=new a,n=t.pack(e);return n instanceof Promise?n.then(()=>t.getBuffer()):t.getBuffer()}class s{unpack(){let e;let t=this.unpack_uint8();if(t<128)return t;if((224^t)<32)return(224^t)-32;if((e=160^t)<=15)return this.unpack_raw(e);if((e=176^t)<=15)return this.unpack_string(e);if((e=144^t)<=15)return this.unpack_array(e);if((e=128^t)<=15)return this.unpack_map(e);switch(t){case 192:return null;case 193:case 212:case 213:case 214:case 215:return;case 194:return!1;case 195:return!0;case 202:return this.unpack_float();case 203:return this.unpack_double();case 204:return this.unpack_uint8();case 205:return this.unpack_uint16();case 206:return this.unpack_uint32();case 207:return this.unpack_uint64();case 208:return this.unpack_int8();case 209:return this.unpack_int16();case 210:return this.unpack_int32();case 211:return this.unpack_int64();case 216:return e=this.unpack_uint16(),this.unpack_string(e);case 217:return e=this.unpack_uint32(),this.unpack_string(e);case 218:return e=this.unpack_uint16(),this.unpack_raw(e);case 219:return e=this.unpack_uint32(),this.unpack_raw(e);case 220:return e=this.unpack_uint16(),this.unpack_array(e);case 221:return e=this.unpack_uint32(),this.unpack_array(e);case 222:return e=this.unpack_uint16(),this.unpack_map(e);case 223:return e=this.unpack_uint32(),this.unpack_map(e)}}unpack_uint8(){let e=255&this.dataView[this.index];return this.index++,e}unpack_uint16(){let e=this.read(2),t=(255&e[0])*256+(255&e[1]);return this.index+=2,t}unpack_uint32(){let e=this.read(4),t=((256*e[0]+e[1])*256+e[2])*256+e[3];return this.index+=4,t}unpack_uint64(){let e=this.read(8),t=((((((256*e[0]+e[1])*256+e[2])*256+e[3])*256+e[4])*256+e[5])*256+e[6])*256+e[7];return this.index+=8,t}unpack_int8(){let e=this.unpack_uint8();return e<128?e:e-256}unpack_int16(){let e=this.unpack_uint16();return e<32768?e:e-65536}unpack_int32(){let e=this.unpack_uint32();return e<2147483648?e:e-4294967296}unpack_int64(){let e=this.unpack_uint64();return e<0x7fffffffffffffff?e:e-18446744073709552e3}unpack_raw(e){if(this.length<this.index+e)throw Error(`BinaryPackFailure: index is out of range ${this.index} ${e} ${this.length}`);let t=this.dataBuffer.slice(this.index,this.index+e);return this.index+=e,t}unpack_string(e){let t,n;let r=this.read(e),i=0,o="";for(;i<e;)(t=r[i])<160?(n=t,i++):(192^t)<32?(n=(31&t)<<6|63&r[i+1],i+=2):(224^t)<16?(n=(15&t)<<12|(63&r[i+1])<<6|63&r[i+2],i+=3):(n=(7&t)<<18|(63&r[i+1])<<12|(63&r[i+2])<<6|63&r[i+3],i+=4),o+=String.fromCodePoint(n);return this.index+=e,o}unpack_array(e){let t=Array(e);for(let n=0;n<e;n++)t[n]=this.unpack();return t}unpack_map(e){let t={};for(let n=0;n<e;n++)t[this.unpack()]=this.unpack();return t}unpack_float(){let e=this.unpack_uint32();return(0==e>>31?1:-1)*(8388607&e|8388608)*2**((e>>23&255)-127-23)}unpack_double(){let e=this.unpack_uint32(),t=this.unpack_uint32(),n=(e>>20&2047)-1023;return(0==e>>31?1:-1)*((1048575&e|1048576)*2**(n-20)+t*2**(n-52))}read(e){let t=this.index;if(t+e<=this.length)return this.dataView.subarray(t,t+e);throw Error("BinaryPackFailure: read index out of range")}constru
