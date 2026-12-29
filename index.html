@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rV2IcNHjiZFPnLqNNb4xPEMnxp7goiHkgum/diETb+U=' 'sha256-ylvg5IrMyHycqovrRZ+8Gy2K4T7cIp8xTI5srd/dRdY=' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://0.peerjs.com wss://0.peerjs.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>On Mute: guess the music video</title>
 <meta name="description" content="A music video plays with no sound. Name the song before the clock runs out.">
@@ -152,6 +153,9 @@ input::placeholder { color: var(--soft); opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
 #bar-info { text-align: right; line-height: 1.3; }
 .mark { white-space: nowrap; flex: none; }
+.remove { min-height: 32px; margin-left: .5rem; padding: .1rem .6rem; border-radius: 4px; font-size: .85rem; font-weight: 600; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.remove:hover { color: var(--deep); background: var(--wrong); box-shadow: none; }
+.scores .remove { grid-column: 2; justify-self: start; margin: .2rem 0 0; }
 </style>
 </head>
 <body>
@@ -185,16 +189,18 @@ input::placeholder { color: var(--soft); opacity: 1; }
   <label class="field">Your name <input id="name" maxlength="18" autocomplete="nickname"></label>
   <div class="split">
     <form id="join-form">
-      <label class="field">Room code <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="field">Room code <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <button class="main">Join room</button>
     </form>
     <div><p>No code? Open a room and share the link.</p><button class="main alt" id="create">Create room</button></div>
   </div>
   <p class="error" id="multi-error" role="alert"></p>
+  <p class="hint">Players connect to each other directly, so someone in your room could find out your IP address. Play with people you trust, and don't post room codes in public.</p>
 </section>
 
 <section id="view-lobby" class="sheet" hidden>
-  <div class="roomhead"><div><span class="hint">Room code</span><h2 id="room-code"></h2></div><button id="copy-link" class="small">Copy invite link</button></div>
+  <div class="roomhead"><div><span class="hint">Room code</span><h2 id="room-code"></h2></div><div class="row"><button id="copy-link" class="small">Copy invite link</button><button id="lock" class="small" hidden>Lock room</button></div></div>
+  <p id="lock-note" hidden>The room is locked. Nobody new can join until you unlock it.</p>
   <h3>Players</h3>
   <ul class="names" id="lobby-players"></ul>
   <div class="setup" data-setup id="lobby-setup"></div>
@@ -2778,10 +2784,91 @@ function suggest(videos, text, limit = 6) {
 
 return { ROUND_OPTIONS, TIME_OPTIONS, DEFAULT_CONFIG, DAILY, MAX_POINTS, norm, pointsFor, isCorrect, titleSet, seeded, shuffle, poolFor, cleanConfig, segmentStart, dayNumber, dailyQueue, randomQueue, suggest };
 })();
+M.guard = (() => {
+// Nothing another player sends is trusted: every message is rebuilt here from
+// checked values, or dropped.
+const { cleanConfig, TIME_OPTIONS, ROUND_OPTIONS, MAX_POINTS } = M.logic;
+
+const MAX_PLAYERS = 12;
+const MAX_ARTISTS = 40;
+const MAX_ROUNDS = Math.max(...ROUND_OPTIONS), MAX_TIME = Math.max(...TIME_OPTIONS);
+
+// Drops invisible and direction-changing characters (used to fake names) and stacked accents.
+const cleanName = s => String(typeof s === 'string' ? s : '').slice(0, 200).normalize('NFC')
+  .replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim().slice(0, 18).trim();
+
+function uniqueName(name, taken) {
+  const used = new Set([...taken].map(n => n.toLowerCase()));
+  let out = name;
+  for (let i = 2; used.has(out.toLowerCase()); i++) out = `${name.slice(0, 15)} ${i}`;
+  return out;
+}
+
+const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+const id = s => typeof s === 'string' && s.length > 0 && s.length <= 64;
+const num = (n, lo, hi) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
+const artists = (list, known) => (Array.isArray(list) ? list.slice(0, MAX_ARTISTS) : []).filter(a => known.has(a));
+const result = r => ({ ok: r.ok === true, points: Math.round(num(r.points, 0, MAX_POINTS)), elapsed: r.ok === true ? num(r.elapsed, 0, MAX_TIME) : null, void: r.void === true });
+
+// What a guest accepts from a host. Videos must be in our own list.
+function fromHost(m, videos, knownArtists) {
+  if (!m || typeof m !== 'object') return null;
+  const config = () => ({ ...cleanConfig(m.config), artists: artists(m.config?.artists, knownArtists) });
+  switch (m.type) {
+    case 'full': case 'locked': case 'kicked': case 'wrong': case 'end': case 'broken': return { type: m.type };
+    case 'welcome': return { type: 'welcome', config: config(), playing: m.playing === true };
+    case 'config': return { type: 'config', config: config() };
+    case 'players':
+      if (!Array.isArray(m.players) || m.players.length > MAX_PLAYERS) return null;
+      return { type: 'players', players: m.players.filter(p => id(p?.id)).map(p => ({ id: p.id, name: cleanName(p.name) || 'Guest', score: Math.round(num(p.score, 0, MAX_ROUNDS * MAX_POINTS)) })) };
+    case 'prepare':
+      if (!int(m.token, 0, 1e9) || !int(m.rounds, 1, MAX_ROUNDS) || !int(m.round, 0, m.rounds - 1) || !TIME_OPTIONS.includes(m.time) || !videos.has(m.video)) return null;
+      return { type: 'prepare', token: m.token, round: m.round, rounds: m.rounds, time: m.time, video: m.video, frac: num(m.frac, 0, 1), artists: artists(m.artists, knownArtists) };
+    case 'go': return int(m.token, 0, 1e9) ? { type: 'go', token: m.token } : null;
+    case 'result': return id(m.id) ? { type: 'result', id: m.id, ...result(m) } : null;
+    case 'reveal': {
+      const v = videos.get(m.video?.id);
+      if (!v || !int(m.token, 0, 1e9) || !int(m.rounds, 1, MAX_ROUNDS) || !int(m.round, 0, m.rounds - 1) || !Array.isArray(m.results) || m.results.length > MAX_PLAYERS) return null;
+      return {
+        type: 'reveal', token: m.token, round: m.round, rounds: m.rounds, wait: num(m.wait, 0, 30000),
+        video: { id: v.id, title: v.title, artists: v.artists, year: v.year },
+        results: m.results.filter(r => id(r?.id)).map(r => ({ id: r.id, ...result(r) })),
+      };
+    }
+  }
+  return null;
+}
+
+// What a host accepts from a guest.
+function fromGuest(m) {
+  if (!m || typeof m !== 'object' || !int(m.token, 0, 1e9)) return null;
+  const token = m.token;
+  if (['ready', 'failed', 'waiting', 'void', 'giveup'].includes(m.type)) return { type: m.type, token };
+  if (m.type !== 'guess' || typeof m.text !== 'string' || m.text.length > 200) return null;
+  return { type: 'guess', token, text: m.text.slice(0, 120), picked: id(m.picked) ? m.picked : undefined, elapsed: Number.isFinite(m.elapsed) ? m.elapsed : undefined };
+}
+
+// Allows short bursts, then `rate` messages a second.
+function limiter(burst, rate, now = () => performance.now()) {
+  let left = burst, last = now();
+  return () => {
+    const t = now();
+    left = Math.min(burst, left + (t - last) / 1000 * rate);
+    last = t;
+    if (left < 1) return false;
+    left--;
+    return true;
+  };
+}
+
+return { MAX_PLAYERS, cleanName, uniqueName, fromHost, fromGuest, limiter };
+})();
 M.host = (() => {
 // Runs a game. Singleplayer and the daily run use it with one local player;
 // in multiplayer the host's browser runs it and guests talk to it over WebRTC.
 const { pointsFor, isCorrect, titleSet } = M.logic;
+
+const { uniqueName } = M.guard;
 
 const LOAD_LIMIT = 15000;
 const GRACE = 700;
@@ -2798,7 +2885,8 @@ class Host {
   }
 
   addPlayer(id, name) {
-    this.players.set(id, { id, name, score: 0 });
+    // No two players share a name, so nobody can pose as someone else.
+    this.players.set(id, { id, name: uniqueName(name, [...this.players.values()].map(p => p.name)), score: 0 });
     this.sendPlayers();
   }
 
@@ -3059,66 +3147,104 @@ return { VideoPlayer };
 })();
 M.net = (() => {
 // Rooms over WebRTC, using PeerJS and its free public matchmaking server.
+const { MAX_PLAYERS, cleanName, fromGuest, limiter } = M.guard;
+
 const PREFIX = 'on-mute-room-';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-const MAX_PLAYERS = 12;
+const CODE_LENGTH = 6;
 const PING = 3000, LOST = 20000;
+const MAX_WAITING = 10;          // connections still being set up at once
+const FORMAT = 'json';           // unlike PeerJS's default, this caps the size of a message
 
-const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), n => LETTERS[n % LETTERS.length]).join('');
-const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
-const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 18);
+function newCode() {
+  let code = '';
+  while (code.length < CODE_LENGTH) for (const n of crypto.getRandomValues(new Uint8Array(16))) {
+    // Skip the uneven top of the range so every letter is equally likely.
+    if (n < 256 - 256 % LETTERS.length && code.length < CODE_LENGTH) code += LETTERS[n % LETTERS.length];
+  }
+  return code;
+}
+const cleanCode = s => String(s || '').slice(0, 50).toUpperCase().replace(/[^A-Z]/g, '').slice(0, CODE_LENGTH);
+
 
 function watch(conn, onLost) {
   let seen = Date.now(), over = false;
-  const lost = () => { if (over) return; over = true; clearInterval(timer); onLost(); };
+  const lost = () => { if (over) return; over = true; clearInterval(timer); conn.close(); onLost(); };
   const timer = setInterval(() => {
-    if (Date.now() - seen > LOST) { conn.close(); lost(); } else if (conn.open) conn.send({ type: 'ping' });
+    if (Date.now() - seen > LOST) lost(); else if (conn.open) conn.send({ type: 'ping' });
   }, PING);
   conn.on('close', lost);
   conn.on('error', lost);
-  return () => { seen = Date.now(); };
+  return { alive: () => { seen = Date.now(); }, drop: lost };
 }
 
 // handlers: join(id, name), leave(id), message(id, msg)
 function openRoom(handlers) {
   return new Promise((resolve, reject) => {
-    let opened = false;
+    let opened = false, locked = false, waiting = 0;
     const code = newCode();
     const peer = new Peer(PREFIX + code);
-    const conns = new Map();
+    const conns = new Map();         // id -> { conn, drop }
+    const mayConnect = limiter(20, 0.5);
+    const refuse = (conn, type) => { conn.send({ type }); setTimeout(() => conn.close(), 500); };
     peer.on('open', () => {
       if (opened) return;
       opened = true;
       resolve({
         code,
-        send(id, msg) { if (id) { const c = conns.get(id); if (c?.open) c.send(msg); } else for (const c of conns.values()) if (c.open) c.send(msg); },
+        get locked() { return locked; },
+        lock(on) { locked = on; },
+        send(id, msg) {
+          for (const { conn } of id ? [conns.get(id)].filter(Boolean) : conns.values()) if (conn.open) conn.send(msg);
+        },
+        // Removing someone also locks the room, or they could walk straight back in.
+        kick(id) {
+          const c = conns.get(id);
+          if (!c) return;
+          locked = true;
+          if (c.conn.open) c.conn.send({ type: 'kicked' });
+          c.muted = true;
+          setTimeout(c.drop, 400);
+        },
         close() { peer.destroy(); },
       });
     });
     peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.disconnected && peer.reconnect(), 1500); });
     peer.on('error', e => { if (!opened) { peer.destroy(); reject(e); } });
     peer.on('connection', conn => {
+      if (conn.serialization !== FORMAT || waiting >= MAX_WAITING || !mayConnect()) return conn.close();
+      waiting++;
+      let settled = false;
+      const settle = () => { if (!settled) { settled = true; waiting--; clearTimeout(giveUp); } };
+      const giveUp = setTimeout(() => { settle(); conn.close(); }, 20000);
+      conn.on('close', settle);
+      conn.on('error', settle);
       const id = conn.peer;
-      let alive;
+      let entry = null;
+      const mayTalk = limiter(30, 8);
       conn.on('open', () => {
-        if (conns.size >= MAX_PLAYERS - 1 || conns.has(id)) {
-          conn.send({ type: 'full' });
-          return setTimeout(() => conn.close(), 500);
-        }
-        conns.set(id, conn);
-        alive = watch(conn, () => { conns.delete(id); handlers.leave(id); });
+        settle();
+        if (entry) return;
+        if (locked) return refuse(conn, 'locked');
+        if (conns.size >= MAX_PLAYERS - 1 || conns.has(id) || typeof id !== 'string' || id.length > 64) return refuse(conn, 'full');
+        entry = { conn, muted: false };
+        const w = watch(conn, () => { if (conns.get(id) === entry) { conns.delete(id); handlers.leave(id); } });
+        entry.alive = w.alive; entry.drop = w.drop;
+        conns.set(id, entry);
         handlers.join(id, cleanName(conn.metadata?.name) || 'Guest');
       });
-      conn.on('data', msg => {
-        if (!alive || !msg || typeof msg !== 'object') return;
-        alive();
-        if (msg.type !== 'ping') handlers.message(id, msg);
+      conn.on('data', raw => {
+        if (!entry || entry.muted) return;
+        if (!mayTalk()) { entry.muted = true; return entry.drop(); }   // flooding
+        entry.alive();
+        const msg = fromGuest(raw);
+        if (msg) handlers.message(id, msg);
       });
     });
   });
 }
 
-// handlers: message(msg), lost()
+// handlers: message(msg), lost(). Messages are raw: check them with fromHost().
 function joinRoom(code, name, handlers) {
   return new Promise((resolve, reject) => {
     const peer = new Peer();
@@ -3126,25 +3252,29 @@ function joinRoom(code, name, handlers) {
     const fail = why => { if (joined) return; clearTimeout(timer); peer.destroy(); reject(new Error(why)); };
     const timer = setTimeout(() => fail('timeout'), 15000);
     peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'missing' : 'network'));
+    peer.on('connection', conn => conn.close());   // guests never take calls
     peer.on('open', () => {
       if (joined) return;
-      const conn = peer.connect(PREFIX + code, { reliable: true, metadata: { name } });
-      let alive;
+      const conn = peer.connect(PREFIX + code, { reliable: true, serialization: FORMAT, metadata: { name } });
+      const mayTalk = limiter(80, 25);
+      let w;
       conn.on('open', () => {
         joined = true;
         clearTimeout(timer);
-        alive = watch(conn, () => { peer.destroy(); handlers.lost(); });
+        w = watch(conn, () => { peer.destroy(); handlers.lost(); });
         resolve({ id: peer.id, send: msg => conn.open && conn.send(msg), close: () => peer.destroy() });
       });
       conn.on('data', msg => {
-        alive?.();
-        if (msg && typeof msg === 'object' && msg.type !== 'ping') queueMicrotask(() => handlers.message(msg));
+        if (!w) return;
+        if (!mayTalk()) return w.drop();
+        w.alive();
+        if (msg?.type !== 'ping') queueMicrotask(() => handlers.message(msg));
       });
     });
   });
 }
 
-return { newCode, cleanCode, cleanName, openRoom, joinRoom };
+return { CODE_LENGTH, newCode, cleanCode, openRoom, joinRoom, cleanName };
 })();
 M.app = (() => {
 const RAW = M.videos.default;
@@ -3154,7 +3284,20 @@ const {
 } = M.logic;
 const { Host } = M.host;
 const { VideoPlayer } = M.player;
-const { openRoom, joinRoom, cleanCode, cleanName } = M.net;
+const { openRoom, joinRoom, cleanCode, cleanName, CODE_LENGTH } = M.net;
+const { fromHost } = M.guard;
+
+// Refuse to run inside someone else's page, where clicks could be hijacked.
+if (window.top !== window.self) {
+  let own = false;
+  try { own = window.top.location.origin === location.origin; } catch { /* another site */ }
+  if (!own) {
+    const a = document.createElement('a');
+    a.href = location.origin + location.pathname; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open On Mute';
+    document.body.replaceChildren(a);
+    throw new Error('On Mute does not run inside other sites');
+  }
+}
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en');
@@ -3276,10 +3419,11 @@ function buildSetup(root) {
   };
   setups.push(paint);
 }
+const shared = () => ({ ...config, artists: config.artists.slice(0, 40) });
 function changed() {
   store.set('config', config);
   setups.forEach(p => p());
-  if (mode === 'host') link?.send(null, { type: 'config', config });
+  if (mode === 'host') link?.send(null, { type: 'config', config: shared() });
 }
 
 /* ---------- starting games ---------- */
@@ -3329,7 +3473,7 @@ async function createRoom() {
     let h;
     const room = await openRoom({
       join: (id, n) => {
-        room.send(id, { type: 'welcome', config, playing: !['lobby', 'done'].includes(h.phase) });
+        room.send(id, { type: 'welcome', config: shared(), playing: !['lobby', 'done'].includes(h.phase) });
         h.addPlayer(id, n);
       },
       leave: id => h.removePlayer(id),
@@ -3352,14 +3496,17 @@ async function enterRoom(e) {
   e.preventDefault();
   const name = readName(); if (!name) return;
   const code = cleanCode($('code').value);
-  if (code.length !== 5) { $('multi-error').textContent = 'Room codes are 5 letters.'; $('code').focus(); return; }
+  if (code.length !== CODE_LENGTH) { $('multi-error').textContent = `Room codes are ${CODE_LENGTH} letters.`; $('code').focus(); return; }
   const mine = ++attempt;
   busy(true);
   $('multi-error').textContent = '';
   try {
     let conn;
     conn = await joinRoom(code, name, {
-      message: msg => { if (link === conn) receive(msg); },
+      message: raw => {
+        const msg = link === conn && fromHost(raw, BY_ID, KNOWN_ARTISTS);
+        if (msg) receive(msg);
+      },
       lost: () => { if (link === conn) problem('The room closed', 'The host left or the connection dropped.'); },
     });
     if (mine !== attempt) return conn.close();
@@ -3383,7 +3530,23 @@ function showLobby(code) {
   show('lobby');
 }
 function paintLobby() {
-  $('lobby-players').replaceChildren(...players.map(p => el('li', '', p.name + (p.id === me ? ' (you)' : ''))));
+  $('lobby-players').replaceChildren(...players.map(p => {
+    const li = el('li', '', p.name + (p.id === me ? ' (you)' : ''));
+    if (mode === 'host' && p.id !== me) li.append(removeButton(p));
+    return li;
+  }));
+  $('lock').hidden = mode !== 'host';
+  $('lock').textContent = link?.locked ? 'Unlock room' : 'Lock room';
+  $('lock-note').hidden = !(mode === 'host' && link?.locked);
+}
+function removeButton(p) {
+  const b = el('button', 'remove', 'Remove');
+  b.type = 'button'; b.setAttribute('aria-label', `Remove ${p.name}`);
+  b.onclick = () => {
+    if (!confirm(`Remove ${p.name}? This also locks the room.`)) return;
+    link.kick(p.id); host.removePlayer(p.id); paintLobby();
+  };
+  return b;
 }
 function summary(c, playing) {
   c = cleanConfig(c);
@@ -3397,6 +3560,8 @@ function toHost(msg) { if (host) host.receive(me, msg); else link?.send(msg); }
 function receive(m) {
   switch (m.type) {
     case 'full': return problem('That room is full', 'A room holds 12 players.');
+    case 'locked': return problem('That room is locked', 'The host is not letting anyone else in.');
+    case 'kicked': return problem('You were removed', 'The host removed you from the room.');
     case 'welcome': return summary(m.config, m.playing);
     case 'config': return summary(m.config, false);
     case 'players': players = m.players; paintLobby(); return paintScores();
@@ -3534,6 +3699,7 @@ function paintScores() {
   $('scores').replaceChildren(...ranked().map((p, i) => {
     const li = scoreRow(p, i), r = round?.results.get(p.id);
     if (r) li.append(el('span', 'got' + (r.ok ? '' : ' miss'), r.ok ? `+${fmt(r.points)} in ${r.elapsed.toFixed(1)}s` : r.void ? 'Round void' : round.phase === 'reveal' ? 'Missed it' : 'Gave up'));
+    if (mode === 'host' && p.id !== me) li.append(removeButton(p));
     return li;
   }));
 }
@@ -3638,6 +3804,7 @@ $('go-multi').onclick = () => { leave(); show('multi'); };
 $('solo-start').onclick = () => { if (document.querySelector('#view-solo [data-setup]').settle()) startSolo(); };
 $('create').onclick = createRoom;
 $('join-form').onsubmit = enterRoom;
+$('lock').onclick = () => { link.lock(!link.locked); paintLobby(); };
 $('copy-link').onclick = () => copy($('copy-link'), `${location.origin}${location.pathname}?room=${$('room-code').textContent}`);
 $('lobby-start').onclick = () => $('lobby-setup').settle() && host.start({ queue: randomQueue(VIDEOS, config), rounds: config.rounds, time: config.time, artists: config.artists, auto: true });
 $('end-again').onclick = () => { if (mode === 'host') { host.stop(); showLobby(); } else startSolo(); };
